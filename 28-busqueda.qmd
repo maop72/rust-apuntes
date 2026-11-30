@@ -257,6 +257,28 @@ posibilidades es similar. Hoy, en tiempos de la inteligencia
 artificial, puede que no nos parezca especialmente sorprendente,
 pero cuando apareció, en 2007, resultaba espectacular.
 
+## Árboles binarios de búsqueda
+
+### Características
+
+Las tablas hash distribuidas permiten construir sistemas de
+búsqueda de gran tamaño sin depender de un único servidor
+central.
+
+Sus principales características son:
+
+- Distribución: la información se reparte entre muchos
+  ordenadores.
+- Búsqueda eficiente: el sistema permite localizar la información
+  sin tener que consultar todos los ordenadores.
+- Escalabilidad: se pueden incorporar nuevos ordenadores para
+  ampliar la capacidad de la red.
+- Tolerancia a fallos: la información puede mantenerse replicada
+  en varios ordenadores, de modo que la desconexión de uno de
+  ellos no implica necesariamente su pérdida.
+
+Este tipo de estructuras se utiliza en diferentes sistemas
+distribuidos y redes P2P (*peer-to-peer*).
 ## Tablas hash
 
 Si implementamos una tabla de símbolos mediante un vector,
@@ -591,28 +613,6 @@ intercambio de ficheros. Son una herramienta fundamental para
 construir sistemas descentralizados que necesitan almacenar,
 distribuir y localizar información entre numerosos ordenadores.
 
-## Árboles binarios de búsqueda
-
-### Características
-
-Las tablas hash distribuidas permiten construir sistemas de
-búsqueda de gran tamaño sin depender de un único servidor
-central.
-
-Sus principales características son:
-
-- Distribución: la información se reparte entre muchos
-  ordenadores.
-- Búsqueda eficiente: el sistema permite localizar la información
-  sin tener que consultar todos los ordenadores.
-- Escalabilidad: se pueden incorporar nuevos ordenadores para
-  ampliar la capacidad de la red.
-- Tolerancia a fallos: la información puede mantenerse replicada
-  en varios ordenadores, de modo que la desconexión de uno de
-  ellos no implica necesariamente su pérdida.
-
-Este tipo de estructuras se utiliza en diferentes sistemas
-distribuidos y redes P2P (*peer-to-peer*).
 
 ## Comparación y cierre
 
