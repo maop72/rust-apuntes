@@ -447,13 +447,15 @@ exponencial.
 Por ejemplo:
 
 ``` json
-{
-    "interfaz": "eth0",
-    "mtu": 1500,
-    "coste": 1.5,
-    "distancia": 2.5e3
-}
+    2.5e3
 ```
+
+``` json
+    74200
+```
+
+
+
 
 ### Valores booleanos y nulos
 
@@ -462,12 +464,14 @@ reservadas `true` y `false`. El valor `null` representa la
 ausencia de un valor.
 
 ``` json
-{
-    "activa": true,
-    "configurada": false,
-    "direccion_ipv6": null
-}
+    true
 ```
+
+``` json
+    null
+```
+
+
 
 ### Objetos {#sec-objetos_json}
 
@@ -519,13 +523,11 @@ conjunto se delimita mediante corchetes.
 Por ejemplo:
 
 ``` json
-{
-    "servidores": [
+    [
         "192.168.1.10",
         "192.168.1.11",
         "192.168.1.12"
     ]
-}
 ```
 
 Los elementos de un array no necesitan ser del mismo tipo, aunque
