@@ -139,12 +139,12 @@ lugar a un árbol equilibrado. En la práctica, no tiene por qué
 suceder así.
 
 - Si el árbol está razonablemente equilibrado, la búsqueda tiene
-  un coste $O(\log n)$, por lo que puede ser mucho más rápida
-  que en un vector sin ordenar, $O(n)$.
+  un coste $`O(\log n)`$, por lo que puede ser mucho más rápida
+  que en un vector sin ordenar, $`O(n)`$.
 
 - Si las claves se insertan en un orden desfavorable, el árbol
   puede degenerar y comportarse como una lista. En ese caso, la
-  búsqueda tiene un coste $O(n)$.
+  búsqueda tiene un coste $`O(n)`$.
 
 - Si es importante mantener búsquedas eficientes, se pueden
   utilizar árboles autoequilibrados, que reorganizan el árbol
@@ -155,9 +155,9 @@ suceder así.
 
 Cuando los elementos de un vector están ordenados, podemos
 utilizar un algoritmo de búsqueda más eficiente que la búsqueda
-lineal: la búsqueda binaria.  La idea consiste en comparar el 
-elemento buscado con el elemento situado en el centro del 
-intervalo de búsqueda. Si ambos coinciden, hemos terminado. Si 
+lineal: la búsqueda binaria. La idea consiste en comparar el
+elemento buscado con el elemento situado en el centro del
+intervalo de búsqueda. Si ambos coinciden, hemos terminado. Si
 no, podemos descartar la mitad del intervalo:
 
 - Si el elemento buscado es menor que el elemento central,
@@ -194,12 +194,12 @@ valores posibles, hasta encontrar el número o detectar respuestas
 inconsistentes.
 
 En el peor caso necesita 7 preguntas, pues
-$\lceil \log_2(100) \rceil = 7$. La función
-$\lceil x \rceil$, denominada *techo* (*ceil*), redondea un
+$`\lceil \log_2(100) \rceil = 7`$. La función
+$`\lceil x \rceil`$, denominada *techo* (*ceil*), redondea un
 número al entero superior o lo deja igual si ya es entero.
 
 O dicho de otro modo: en el peor caso necesita 7 preguntas, pues
-$2^6 = 64 < 100 < 128 = 2^7$
+$`2^6 = 64 < 100 < 128 = 2^7`$
 
 ``` rust
 {{< include c28/binaria/src/main.rs >}}
@@ -229,13 +229,14 @@ entre 1 y 3.
 ### Complejidad
 
 En la búsqueda lineal, en el peor caso tenemos que examinar todos
-los elementos, la complejidad es $O(n)$. Si el vector contiene $n$ elementos, el número de
-comparaciones crece proporcionalmente a $n$.
+los elementos, la complejidad es $`O(n)`$. Si el vector contiene
+$`n`$ elementos, el número de comparaciones crece
+proporcionalmente a $`n`$.
 
 En la búsqueda binaria, cada comparación reduce aproximadamente a
 la mitad el número de elementos que quedan por examinar. Por
 tanto, el número de comparaciones crece mucho más lentamente: es
-proporcional a $\log_2 n$.
+proporcional a $`\log_2 n`$.
 
 Por ejemplo, para buscar en un millón de elementos, la búsqueda
 lineal puede necesitar un millón de comparaciones, mientras que
@@ -372,10 +373,252 @@ Rust proporciona el tipo `HashMap` en su biblioteca estándar, que
 permite utilizar tablas hash sin necesidad de implementar sus
 algoritmos internamente. Lo tratamos en el @sec-hashmap.
 
+## Tablas hash distribuidas: red Kad de aMule
+
+Hasta ahora hemos estudiado tablas hash cuyos elementos se
+almacenan en la memoria de un único ordenador. Sin embargo,
+podemos extender esta idea a un sistema formado por muchos
+ordenadores conectados en red.
+
+Una tabla hash distribuida (DHT, *Distributed Hash Table*) es una
+estructura de datos que reparte sus elementos entre varios
+ordenadores. Cada ordenador almacena solamente una parte de la
+información, pero el conjunto funciona como una única tabla. Un
+ejemplo real es la red Kad, utilizada por eMule para localizar
+ficheros sin necesidad de depender de servidores centrales.
+
+### Contexto
+
+eMule es un programa de intercambio de ficheros mediante redes
+P2P (*peer-to-peer*) que apareció en 2002. También hay clones
+como aMule. Uno de sus antecedentes fue
+[Napster](https://es.wikipedia.org/wiki/Napster), un servicio de
+intercambio de música que alcanzó una enorme popularidad a
+finales de los años 90, pero que fue cerrado en 2001 tras una
+larga batalla judicial por cuestiones relacionadas con los
+derechos de autor.
+
+eMule amplió las posibilidades de intercambio, permitiendo
+compartir prácticamente cualquier tipo de fichero: música,
+películas, series, programas, libros y otros contenidos. Durante
+la década de los 2000 alcanzó una enorme popularidad en todo el
+mundo. Una de sus diferencias fundamentales respecto a Napster es
+que incorpora una red descentralizada, en la que la información
+sobre los ficheros se distribuye entre los propios ordenadores de
+los usuarios, sin depender de servidores centrales. Esta
+característica hace que no exista un servidor o conjunto de
+
+Aunque actualmente su uso ha disminuido considerablemente, debido
+a la aparición de alternativas como BitTorrent, y las plataformas
+de streaming, eMule no ha desaparecido y su red sigue
+funcionando.
+
+### Funcionamiento general
+
+Cuando un usuario comparte un fichero, se incorpora información
+sobre él a la tabla distribuida. Esta información permite
+localizar otros ordenadores que también disponen del fichero.
+
+Para identificar los ficheros, eMule utiliza una función hash que
+calcula un identificador a partir del contenido del fichero. Por
+tanto, el identificador no depende de su nombre: dos ficheros con
+nombres distintos, pero exactamente el mismo contenido, tienen el
+mismo identificador. Esto permite reconocer un mismo fichero
+aunque cada usuario lo tenga guardado con un nombre diferente.
+
+Un mismo fichero puede estar compartido por muchos usuarios.
+Además, los ordenadores se conectan y desconectan continuamente,
+los usuarios pueden borrar ficheros o dejar de compartirlos y
+otros pueden incorporarse a la red. Por tanto, la información
+sobre dónde se encuentra cada fichero cambia constantemente y es
+necesario mantenerla actualizada.
+
+Para organizar esta información, hay que tener en cuenta que
+tanto los ficheros como los ordenadores tienen asociado un
+identificador:
+
+1.  Cada fichero tiene un identificador calculado mediante una
+    función hash.
+2.  Cada ordenador participante en la red tiene también un
+    identificador único. Tanto los identificadores de los
+    ficheros como los de los ordenadores pertenecen al mismo
+    espacio de identificadores.
+3.  La red asigna la responsabilidad de almacenar la información
+    de cada fichero a los ordenadores cuyos identificadores están
+    más próximos al identificador del fichero. De esta forma,
+    cada ordenador mantiene información sobre una parte de los
+    ficheros de la red.
+
+Estos ordenadores son responsables de mantener actualizada la
+información correspondiente, aunque no necesariamente tengan el
+fichero que describen. La información puede estar replicada en
+varios de ellos para evitar que desaparezca cuando alguno se
+desconecta.
+
+Como hemos visto, los identificadores de los ficheros y los de
+los ordenadores pertenecen al mismo espacio de valores. Esta
+coincidencia, una idea muy ingeniosa, es la clave del mecanismo,
+permite establecer una correspondencia directa entre cada fichero
+y los ordenadores responsables de almacenar su información. Así,
+buscar un fichero se convierte, en cierto modo, en buscar los
+ordenadores que tienen asignada la responsabilidad sobre él.
+
+Cuando un usuario quiere localizar un fichero, el proceso es el
+siguiente:
+
+1.  Realiza una búsqueda por el nombre del fichero o por palabras
+    relacionadas con él. A partir de los resultados obtiene el
+    identificador del fichero que le interesa.
+2.  Consulta a algunos ordenadores de la red que conoce. Estos
+    pueden indicarle qué otros ordenadores están más próximos al
+    identificador buscado.
+3.  Repitiendo este proceso, la consulta va acercándose a los
+    ordenadores responsables de esa información.
+4.  Una vez localizada, se obtiene la información sobre los
+    usuarios que comparten el fichero y se puede iniciar la
+    descarga.
+
+### Ejemplo
+
+Por ejemplo, imaginemos una red simplificada con cinco
+ordenadores, cuyos identificadores son los siguientes:
+
+| Ordenador | Identificador |
+|-----------|---------------|
+| PC A      | 0010          |
+| PC B      | 0101          |
+| PC C      | 1000          |
+| PC D      | 1010          |
+| PC E      | 1110          |
+
+Supongamos que queremos localizar un fichero cuyo identificador
+es `1011`.
+
+- El ordenador que realiza la búsqueda no necesita conocer de
+  antemano qué participante almacena su información. Pregunta a
+  los ordenadores que conoce y estos le ayudan a aproximarse al
+  responsable.
+
+- Por ejemplo, si PC A conoce a PC B y PC C, y PC B conoce a PC D
+  y PC E, la consulta puede ir pasando de un ordenador a otro
+  hasta localizar el participante más próximo al identificador
+  buscado. En este ejemplo, sería PC D.
+
+Se trata de un ejemplo simplificado: en una red real se utilizan
+identificadores mucho más largos y mecanismos de encaminamiento
+más elaborados.
+
+Una vez localizadas las fuentes, comienza la descarga. No es
+necesario que cada usuario tenga una copia completa del fichero
+para poder compartirlo. Los ficheros se dividen en fragmentos y
+cada usuario puede compartir los fragmentos que ya ha descargado.
+Así, un fichero puede descargarse simultáneamente desde varios
+ordenadores, cada uno proporcionando fragmentos diferentes.
+
+Es importante distinguir entre la información utilizada para
+localizar un fichero y el propio fichero. La tabla distribuida
+almacena información sobre dónde encontrarlo y qué usuarios
+disponen de él, pero la descarga se realiza directamente entre
+los usuarios que comparten sus fragmentos.
+
+La @fig-emule ilustra el funcionamiento de esta red.
+
+![Representación del funcionamiento de la tabla hash distribuida
+del eMule ](figs/emule.png){#fig-emule}
+
+### Otras consideraciones
+
+- Hay que tener en cuenta que el usuario normalmente no conoce el
+  hash del fichero que busca, sino su nombre o algunas palabras
+  clave. Para resolver esta situación, Kad mantiene también un
+  índice distribuido que relaciona palabras clave con los
+  ficheros que las contienen. Así, una primera búsqueda por
+  nombre permite obtener el hash del fichero y, a partir de él,
+  realizar la búsqueda de los ordenadores responsables de
+  almacenar su información.
+
+- Los ordenadores pueden conectarse y desconectarse en cualquier
+  momento. Por tanto, la información almacenada en la red puede
+  quedar desactualizada: un ordenador que aparece como fuente de
+  un fichero puede haber dejado de compartirlo. La red debe
+  actualizar y mantener periódicamente esta información.
+
+- La información se almacena de forma redundante. Para evitar que
+  desaparezca cuando un ordenador se desconecta, los datos de la
+  tabla distribuida se mantienen en varios nodos. Así se mejora
+  la disponibilidad y la tolerancia a fallos.
+
+- Localizar un fichero no garantiza que esté disponible. La
+  búsqueda permite conocer qué ordenadores lo comparten, pero
+  estos pueden desconectarse o dejar de compartirlo antes de que
+  comience o termine la descarga.
+
+### Otras tablas hash distribuidas
+
+Nos hemos centrado en la red Kad de eMule por ser un ejemplo muy
+ilustrativo, pero las tablas hash distribuidas tienen muchas
+otras aplicaciones. Algunos ejemplos son:
+
+- *BitTorrent:* utiliza una DHT, conocida como *Mainline DHT*,
+  para localizar los ordenadores que participan en la
+  distribución de un fichero. Esto permite encontrar fuentes
+  incluso cuando no se dispone de un servidor central de
+  seguimiento (*tracker*).
+
+- [IPFS](https://ipfs.tech/) (*InterPlanetary File System*): es
+  un sistema de almacenamiento y distribución de contenidos en el
+  que cada contenido se identifica mediante un identificador
+  basado en su hash. Utiliza una DHT basada en Kademlia para
+  localizar los ordenadores que proporcionan esos contenidos.
+
+- *Descubrimiento de servicios y ordenadores:* bibliotecas como
+  [libp2p](https://libp2p.io) utilizan DHT para localizar otros
+  participantes de una red y obtener sus direcciones de conexión.
+  Esto resulta útil en aplicaciones descentralizadas que
+  necesitan descubrirse y comunicarse entre sí sin depender de un
+  directorio central.
+
+- *Bases de datos distribuidas:* algunos sistemas, como [Apache
+  Cassandra](https://cassandra.apache.org), utilizan técnicas de
+  *hashing consistente* para repartir los datos entre los
+  ordenadores de un clúster y determinar dónde se almacena cada
+  elemento. Aunque no implementan una DHT clásica, emplean
+  principios relacionados con la distribución de información
+  mediante identificadores.
+
+En definitiva, las tablas hash distribuidas no se limitan al
+intercambio de ficheros. Son una herramienta fundamental para
+construir sistemas descentralizados que necesitan almacenar,
+distribuir y localizar información entre numerosos ordenadores.
+
+## Árboles binarios de búsqueda
+
+### Características
+
+Las tablas hash distribuidas permiten construir sistemas de
+búsqueda de gran tamaño sin depender de un único servidor
+central.
+
+Sus principales características son:
+
+- Distribución: la información se reparte entre muchos
+  ordenadores.
+- Búsqueda eficiente: el sistema permite localizar la información
+  sin tener que consultar todos los ordenadores.
+- Escalabilidad: se pueden incorporar nuevos ordenadores para
+  ampliar la capacidad de la red.
+- Tolerancia a fallos: la información puede mantenerse replicada
+  en varios ordenadores, de modo que la desconexión de uno de
+  ellos no implica necesariamente su pérdida.
+
+Este tipo de estructuras se utiliza en diferentes sistemas
+distribuidos y redes P2P (*peer-to-peer*).
+
 ## Comparación y cierre
 
-Las tres estructuras estudiadas permiten almacenar información y
-buscar elementos, pero utilizan métodos diferentes.
+Las estructuras estudiadas permiten almacenar información y
+buscar elementos, pero utilizan métodos diferentes y responden a
+necesidades distintas.
 
 - Un vector sin ordenar requiere, en general, recorrer sus
   elementos hasta encontrar la clave buscada.
@@ -385,6 +628,10 @@ buscar elementos, pero utilizan métodos diferentes.
 - Una tabla hash calcula una posición a partir de la clave y
   permite acceder directamente a ella, aunque pueden producirse
   colisiones.
+- Una tabla hash distribuida extiende esta última idea a varios
+  ordenadores conectados en red. La información se reparte entre
+  ellos y se puede localizar sin necesidad de consultar todos los
+  participantes.
 
 En términos generales, sus características son las siguientes:
 
@@ -393,3 +640,10 @@ En términos generales, sus características son las siguientes:
 | Vector sin ordenar | Recorrido secuencial | Puede ser lenta con muchos elementos |
 | Árbol binario de búsqueda | Comparaciones sucesivas | Depende de la forma del árbol |
 | Tabla hash | Cálculo de una posición | Hay que resolver las colisiones |
+| Tabla hash distribuida | Búsqueda distribuida mediante identificadores | Requiere coordinar y mantener la información repartida entre los ordenadores |
+
+Las tablas hash distribuidas permiten aplicar los principios de
+las tablas hash a sistemas que superan los límites de un único
+ordenador. Ejemplos como eMule muestran cómo es posible construir
+redes de gran tamaño en las que miles de participantes colaboran
+para almacenar y localizar información.
