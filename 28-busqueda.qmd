@@ -435,55 +435,85 @@ a la aparición de alternativas como BitTorrent, y las plataformas
 de streaming, eMule no ha desaparecido y su red sigue
 funcionando.
 
-### Funcionamiento general
+### Identificador del fichero
 
 Cuando un usuario comparte un fichero, se incorpora información
-sobre él a la tabla distribuida. Esta información permite
-localizar otros ordenadores que también disponen del fichero.
+sobre él a la tabla hash distribuida (DHT). Esta información
+permite localizar otros ordenadores de la red que también
+disponen del fichero y pueden ofrecerlo a otros usuarios.
+
 
 Para identificar los ficheros, eMule utiliza una función hash que
-calcula un identificador a partir del contenido del fichero. Por
-tanto, el identificador no depende de su nombre: dos ficheros con
-nombres distintos, pero exactamente el mismo contenido, tienen el
-mismo identificador. Esto permite reconocer un mismo fichero
-aunque cada usuario lo tenga guardado con un nombre diferente.
+calcula un identificador a partir del contenido del fichero, no
+de su nombre.
 
-Un mismo fichero puede estar compartido por muchos usuarios.
-Además, los ordenadores se conectan y desconectan continuamente,
-los usuarios pueden borrar ficheros o dejar de compartirlos y
-otros pueden incorporarse a la red. Por tanto, la información
-sobre dónde se encuentra cada fichero cambia constantemente y es
-necesario mantenerla actualizada.
+Esto tiene varias ventajas:
 
-Para organizar esta información, hay que tener en cuenta que
-tanto los ficheros como los ordenadores tienen asociado un
-identificador:
+- Diferentes usuarios pueden compartir el mismo fichero
+  utilizando nombres distintos, sin que ello afecte a su
+  identificación.
+- Dos ficheros diferentes pueden tener el mismo nombre sin que
+  esto provoque ninguna confusión.
+- Si dos usuarios tienen exactamente el mismo contenido,
+  obtendrán el mismo identificador, aunque los nombres de los
+  ficheros sean diferentes.
 
-1.  Cada fichero tiene un identificador calculado mediante una
-    función hash.
-2.  Cada ordenador participante en la red tiene también un
-    identificador único. Tanto los identificadores de los
-    ficheros como los de los ordenadores pertenecen al mismo
-    espacio de identificadores.
-3.  La red asigna la responsabilidad de almacenar la información
-    de cada fichero a los ordenadores cuyos identificadores están
-    más próximos al identificador del fichero. De esta forma,
-    cada ordenador mantiene información sobre una parte de los
-    ficheros de la red.
+En definitiva, el identificador hash, y no el nombre del fichero,
+es lo que permite reconocerlo dentro de la red.
+
+### Fuentes
+
+Un aspecto fundamental del sistema son las *fuentes* de cada
+fichero.
+
+Un mismo fichero normalmente estará compartido por muchos
+usuarios. Los ordenadores se conectan y desconectan
+continuamente, los usuarios pueden borrar ficheros o dejar de
+compartirlos y otros pueden incorporarse a la red. Por tanto, la
+información sobre dónde se encuentra cada fichero cambia
+constantemente y es necesario mantenerla actualizada.
+
+Por otro lado, no es necesario que un usuario comparta un fichero
+completo. Cada fichero se divide en *fragmentos* y cada usuario
+puede disponer de algunos de ellos o incluso de todos.
+
+La información sobre las *fuentes* de un fichero incluye:
+
+- Dónde está disponible cada fragmento (identificador del
+  usuario, dirección IP y puerto).
+- Cuándo se vio por última vez cada fuente o fragmento.
+
+### Participantes en la red
+
+Cada ordenador participante en la red tiene también un
+identificador único. Tanto los identificadores de los ficheros
+como los de los ordenadores pertenecen al mismo espacio de
+identificadores.
+
+La red asigna la responsabilidad de almacenar las fuentes de cada
+fichero a los ordenadores cuyos identificadores están más
+próximos al identificador del fichero. De esta forma, cada
+ordenador mantiene información sobre una parte de los ficheros de
+la red.
 
 Estos ordenadores son responsables de mantener actualizada la
-información correspondiente, aunque no necesariamente tengan el
-fichero que describen. La información puede estar replicada en
-varios de ellos para evitar que desaparezca cuando alguno se
-desconecta.
+información sobre las fuentes, intentando que sea lo más fiable y
+reciente posible. Sin embargo, no tienen por qué almacenar los
+fragmentos del fichero: su función es mantener la información que
+permite localizar a quienes sí los comparten.
 
-Como hemos visto, los identificadores de los ficheros y los de
-los ordenadores pertenecen al mismo espacio de valores. Esta
-coincidencia, una idea muy ingeniosa, es la clave del mecanismo,
-permite establecer una correspondencia directa entre cada fichero
-y los ordenadores responsables de almacenar su información. Así,
-buscar un fichero se convierte, en cierto modo, en buscar los
-ordenadores que tienen asignada la responsabilidad sobre él.
+La información se replica en varios participantes para evitar que
+desaparezca cuando alguno se desconecta.
+
+Esta coincidencia entre los espacios de identificadores de
+ficheros y ordenadores es una idea fundamental de Kad. Permite
+establecer una correspondencia directa entre cada fichero y los
+ordenadores responsables de almacenar sus fuentes. Así, buscar
+las fuentes de un fichero se convierte, en cierto modo, en buscar
+los ordenadores que tienen asignada la responsabilidad sobre su
+identificador.
+
+### Proceso de búsqueda
 
 Cuando un usuario quiere localizar un fichero, el proceso es el
 siguiente:
@@ -495,7 +525,7 @@ siguiente:
     pueden indicarle qué otros ordenadores están más próximos al
     identificador buscado.
 3.  Repitiendo este proceso, la consulta va acercándose a los
-    ordenadores responsables de esa información.
+    ordenadores con las fuentes del fichero.
 4.  Una vez localizada, se obtiene la información sobre los
     usuarios que comparten el fichero y se puede iniciar la
     descarga.
@@ -537,11 +567,10 @@ cada usuario puede compartir los fragmentos que ya ha descargado.
 Así, un fichero puede descargarse simultáneamente desde varios
 ordenadores, cada uno proporcionando fragmentos diferentes.
 
-Es importante distinguir entre la información utilizada para
-localizar un fichero y el propio fichero. La tabla distribuida
-almacena información sobre dónde encontrarlo y qué usuarios
-disponen de él, pero la descarga se realiza directamente entre
-los usuarios que comparten sus fragmentos.
+De nuevo, es importante distinguir entre las fuentes de un
+fichero y el propio fichero. La tabla distribuida almacena
+información sobre las fuentes, pero la descarga se realiza
+directamente entre los usuarios que comparten sus fragmentos.
 
 La @fig-emule ilustra el funcionamiento de esta red.
 
@@ -552,23 +581,17 @@ del eMule ](figs/emule.png){#fig-emule}
 
 - Hay que tener en cuenta que el usuario normalmente no conoce el
   hash del fichero que busca, sino su nombre o algunas palabras
-  clave. Para resolver esta situación, Kad mantiene también un
+  clave. Para resolver esta situación, Kad mantiene, además, un
   índice distribuido que relaciona palabras clave con los
   ficheros que las contienen. Así, una primera búsqueda por
   nombre permite obtener el hash del fichero y, a partir de él,
   realizar la búsqueda de los ordenadores responsables de
   almacenar su información.
 
-- Los ordenadores pueden conectarse y desconectarse en cualquier
-  momento. Por tanto, la información almacenada en la red puede
-  quedar desactualizada: un ordenador que aparece como fuente de
-  un fichero puede haber dejado de compartirlo. La red debe
-  actualizar y mantener periódicamente esta información.
-
-- La información se almacena de forma redundante. Para evitar que
-  desaparezca cuando un ordenador se desconecta, los datos de la
-  tabla distribuida se mantienen en varios nodos. Así se mejora
-  la disponibilidad y la tolerancia a fallos.
+- Toda la información se almacena de forma redundante. Para
+  evitar que desaparezca cuando un ordenador se desconecta, los
+  datos de la tabla distribuida se mantienen en varios nodos. Así
+  se mejora la disponibilidad y la tolerancia a fallos.
 
 - Localizar un fichero no garantiza que esté disponible. La
   búsqueda permite conocer qué ordenadores lo comparten, pero
@@ -614,7 +637,8 @@ construir sistemas descentralizados que necesitan almacenar,
 distribuir y localizar información entre numerosos ordenadores.
 
 
-## Comparación y cierre
+
+## Resumen
 
 Las estructuras estudiadas permiten almacenar información y
 buscar elementos, pero utilizan métodos diferentes y responden a
