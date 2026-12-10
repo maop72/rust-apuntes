@@ -454,9 +454,6 @@ Por ejemplo:
     74200
 ```
 
-
-
-
 ### Valores booleanos y nulos
 
 Los valores booleanos se representan mediante las palabras
@@ -470,8 +467,6 @@ ausencia de un valor.
 ``` json
     null
 ```
-
-
 
 ### Objetos {#sec-objetos_json}
 
@@ -514,7 +509,7 @@ Por este motivo, JSON puede representarse de forma compacta, sin
 espacios ni saltos de línea, o con una presentación más legible
 para las personas.
 
-### Arrays
+### Arrays {#sec-arrays}
 
 Un array es una secuencia ordenada de valores, que pueden ser de
 cualquier tipo. Sus elementos se separan mediante comas y el
@@ -641,8 +636,8 @@ Podemos añadir las dependencias de dos maneras. Una posibilidad
 es ejecutar el `cargo add` en el directorio del proyecto:
 
 ``` bash
-cargo add serde --features derive
 cargo add serde_json
+cargo add serde --features derive
 ```
 
 También podemos editar directamente el fichero `Cargo.toml`,
@@ -681,6 +676,20 @@ implementaciones necesarias. No tenemos que escribir manualmente
 el código que convierte cada campo al formato externo o que
 reconstruye la estructura a partir de él.
 
+Añadir las dependencias es necesario en cada proyecto que vaya a
+serializar o deserializar datos. Un error típico de principante
+es olvidarlo, lo que genera un error como este
+
+``` text
+error[E0432]: unresolved import `serde_json`
+ --> src/main.rs:1:5
+  |
+1 | use serde_json::Value;
+  |     ^^^^^^^^^^ use of unresolved module or unlinked crate `serde_json`
+  |
+  = help: if you wanted to use a crate named `serde_json`, use `cargo add serde_json` to add it to your `Cargo.toml`
+```
+
 ### Serialización
 
 Una vez que nuestras estructuras implementan el trait
@@ -718,6 +727,56 @@ error, recibimos información sobre él en la variante `Err`.
 También podemos serializar colecciones y estructuras anidadas.
 Por ejemplo, un `Vec<Interfaz>` se convierte en un array JSON
 cuyos elementos son objetos.
+
+### Correspondencia entre valores JSON y tipos de datos Rust
+
+JSON y Rust utilizan modelos de datos diferentes. JSON define un
+conjunto reducido de tipos de valores, mientras que Rust dispone
+de un sistema de tipos mucho más amplio.
+
+La biblioteca `serde_json` establece una correspondencia entre
+ambos modelos. Las equivalencias concretas entre valores y tipos
+pueden cambiar en ocasiones, pero de forma orientativa, las
+correspondencias típicas son las que muestra esta tabla:
+
+| Tipo JSON                 | Tipo de datos Rust   |
+|---------------------------|----------------------|
+| String                    | `String`             |
+| Number (entero sin signo) | `u64`                |
+| Number (entero con signo) | `i64`                |
+| Number (real)             | `f64`                |
+| Boolean                   | `bool`               |
+| Array                     | `Vec<Value>`         |
+| Object                    | `Map<String, Value>` |
+| Null                      | `()`                 |
+
+Esta correspondencia permite convertir los valores de un
+documento JSON en tipos de datos de Rust durante la
+deserialización. En el caso de los arrays y los objetos, estos
+pueden contener a su vez otros valores JSON, por lo que es
+posible representar estructuras anidadas.
+
+La biblioteca `serde_json` proporciona además el tipo `Value`,
+que permite representar cualquiera de los valores admitidos por
+JSON sin necesidad de conocer previamente su tipo concreto. Sus
+variantes son:
+
+- `Value::Null`
+- `Value::Bool`
+- `Value::Number`
+- `Value::String`
+- `Value::Array`
+- `Value::Object`
+
+Esta representación resulta especialmente útil cuando queremos
+procesar documentos JSON cuya estructura no conocemos de
+antemano.
+
+Por otra parte, mediante las funcionalidades de Serde podemos
+definir estructuras de datos propias en Rust (`struct`, `enum`,
+etc.) y deserializar directamente un documento JSON en ellas. De
+esta manera, podemos utilizar tipos de datos más específicos y
+adaptados a las necesidades de nuestro programa.
 
 ### Deserialización a estructuras definidas
 
@@ -760,17 +819,134 @@ podemos recuperar un número entero en un campo de tipo `bool`.
 También podemos deserializar colecciones y estructuras anidadas,
 siempre que sus tipos implementen `Deserialize`.
 
+### Deserialización a un vector
+
+Como hemos visto en la @sec-arrays, los arrays JSON representan
+secuencias ordenadas de valores. Su concepto es similar al de los
+vectores (`Vec`) de Rust, por lo que podemos deserializar
+directamente un array JSON en un vector.
+
+Para ello, utilizaremos un `Vec<Value>`. Los elementos serán de
+tipo `serde_json::Value`, lo que permite almacenar datos de
+cualquiera de los tipos admitidos por JSON. Por ejemplo:
+
+``` rust
+{{< include c30/deser_vec/src/main.rs >}}
+```
+
+::: {.text-end .small}
+
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde_json%3A%3AValue%3B%0A%0Afn%20procesar_vector%28vector%3A%20Vec%3CValue%3E%29%20%7B%0A%20%20%20%20for%20elemento%20in%20%26vector%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%22%2C%20elemento%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20json%20%3D%20r%23%22%0A%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%22192.168.1.1%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.4%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.5%22%0A%20%20%20%20%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CValue%3E%3E%28json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28vector%29%20%3D%3E%20procesar_vector%28vector%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+
+:::
+
+En este ejemplo, `serde_json` construye directamente el vector
+durante la deserialización. No necesitamos conocer previamente el
+número de elementos que contiene el array. Podemos recorrer el
+vector mediante un bucle `for` y acceder a cada uno de sus
+elementos. Cuando ejecutamos este programa, el resultado es:
+
+``` text
+"192.168.1.1"
+"192.168.1.4"
+"192.168.1.5"
+```
+
+Esto puede sorprendernos, tal vez cabría esperar directamente las
+cadenas, sin las comillas. Es decir:
+
+``` text
+192.168.1.1
+192.168.1.4
+192.168.1.5
+```
+
+Pero no es el caso. Cuando deserializamos un array mediante
+`from_str::<Vec<Value>>`, obtenemos un vector cuyos elementos son
+de tipo `serde_json::Value`, no directamente un `String`. Como
+hemos visto, `serde_json::Value` permite representar cualquiera
+de los tipos de datos admitidos por JSON.
+
+Si necesitamos la cadena contenida en cada elemento, podemos
+utilizar el método `as_str()`, que devuelve un `Option<&str>`.
+
+- Si el valor JSON es realmente una cadena, el Option contendrá
+  una referencia a ella, un `&str`.
+
+- En otro caso, contendrá `None`.
+
+En nuestro ejemplo utilizamos `unwrap()` para extraer la cadena
+del Option, suponiendo que todos los elementos del vector
+contienen valores de tipo cadena. Si no fuera así, `unwrap()`
+provocaría un *panic* (error en tiempo de ejecución).
+Naturalmente, si quisiéramos controlar qué sucede en caso de
+error, usaríamos `match`, no `unwrap()`.
+
+Por tanto, para obtener las cadenas contenidas en el array, solo
+tenemos que reemplazar esta línea
+
+``` rust
+println!("{}", elemento);
+```
+
+por esta otra
+
+``` rust
+println!("{}", elemento.as_str().unwrap());
+```
+
+Este es el programa completo:
+
+``` rust
+{{< include c30/deser_vec_02/src/main.rs >}}
+```
+
+::: {.text-end .small}
+
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde_json%3A%3AValue%3B%0A%0Afn%20procesar_vector%28vector%3A%20Vec%3CValue%3E%29%20%7B%0A%20%20%20%20for%20elemento%20in%20%26vector%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%22%2C%20elemento.as_str%28%29.unwrap%28%29%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20json%20%3D%20r%23%22%0A%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%22192.168.1.1%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.4%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.5%22%0A%20%20%20%20%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CValue%3E%3E%28json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28vector%29%20%3D%3E%20procesar_vector%28vector%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+
+:::
+
+Generalizando, si lo que contiene el array no son cadenas, sino
+otros tipos, `serde_json::Value` proporciona métodos similares:
+
+| Método        | Tipo devuelto                 |
+|---------------|-------------------------------|
+| `as_str()`    | `Option<&str>`                |
+| `as_bool()`   | `Option<bool>`                |
+| `as_i64()`    | `Option<i64>`                 |
+| `as_u64()`    | `Option<u64>`                 |
+| `as_f64()`    | `Option<f64>`                 |
+| `as_array()`  | `Option<&Vec<Value>>`         |
+| `as_object()` | `Option<&Map<String, Value>>` |
+
+Estos métodos permiten acceder al contenido de un valor JSON como
+una cadena, un booleano, un número, un array o un objeto,
+respectivamente. En todos los casos, si el valor JSON no
+corresponde al tipo solicitado, el método devuelve `None`.
+
+Obsérvese que estos son métodos específicos del módulo
+`serde_json`, no deben confundirse con los métodos generales de
+conversión de tipos en Rust que tratamos en la
+@sec-conversion_tipos.
+
 ### Deserialización a un HashMap
 
-Como hemos visto en la @sec-objetos_json, los objetos JSON están
-formados por una colección de pares clave-valor, un concepto muy
-similar al de los `HashMap` de Rust. Podemos deserializar
-directamente uno en el otro.
+Deserializar una cadena que contiene un objeto JSON en un HashMap
+de Rust es muy similar al caso visto en la sección anterior,
+basta reemplazar
 
-Para ello, utilizaremos un `HashMap<String, Value>`. Las claves
-serán cadenas (`String`) y los valores serán de tipo `Value`, lo
-que permite almacenar datos de cualquiera de los tipos admitidos
-por JSON. Por ejemplo:
+``` rust
+serde_json::from_str::<Vec<Value>>()
+```
+
+por
+
+``` rust
+serde_json::from_str::<HashMap<String, Value>>()
+```
+
+Tal y como muestra el siguiente ejemplo:
 
 ``` rust
 {{< include c30/deser_hash/src/main.rs >}}
@@ -782,14 +958,11 @@ por JSON. Por ejemplo:
 
 :::
 
-En este ejemplo, `serde_json` construye directamente el `HashMap`
-durante la deserialización. No necesitamos conocer previamente
-las claves del objeto ni los tipos de sus valores.
-
-Podemos acceder a los elementos mediante sus claves o recorrer el
-mapa para procesar todas sus entradas. Naturalmente, los valores
-pueden ser también objetos o arrays JSON, por lo que podemos
-encontrar estructuras anidadas.
+Como en el caso anterior, los valores del HashMap son de tipo
+`serde_json::Value`. Cuando necesitemos acceder al contenido de
+estos valores como cadenas, números, booleanos, etc., podemos
+utilizar los métodos `as_str()`, `as_bool()`, `as_i64()`, etc., que
+hemos visto en la sección anterior.
 
 ### Deserialización a un valor JSON genérico
 

@@ -296,7 +296,7 @@ descarta y la expresión pasa a producir el valor `()`.
 
 : Tipos de datos básicos de Rust {#tbl-tipos-basicos}
 
-## Conversión de tipos
+## Conversión de tipos {#sec-conversion_tipos}
 
 Rust tiene un sistema de tipos bastante estricto (*strong
 typing*). A diferencia de otros lenguajes, no realiza
