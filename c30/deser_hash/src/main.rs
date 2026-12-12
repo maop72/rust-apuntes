@@ -8,7 +8,7 @@ fn procesar(datos: HashMap<String, Value>) {
 }
 
 fn main() {
-    let json = r#"
+    let cadena_json = r#"
     {
         "nombre": "eth0",
         "mtu": 1500,
@@ -16,7 +16,7 @@ fn main() {
     }
     "#;
 
-    match serde_json::from_str::<HashMap<String, Value>>(json) {
+    match serde_json::from_str::<HashMap<String, Value>>(cadena_json) {
         Ok(datos) => procesar(datos),
         Err(error) => println!("Error al deserializar: {}", error),
     }

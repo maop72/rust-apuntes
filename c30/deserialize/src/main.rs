@@ -8,7 +8,7 @@ struct Interfaz {
 }
 
 fn main() {
-    let json = r#"
+    let cadena_json = r#"
         {
             "nombre": "eth0",
             "mtu": 1500,
@@ -16,7 +16,7 @@ fn main() {
         }
     "#;
 
-    match serde_json::from_str::<Interfaz>(json) {
+    match serde_json::from_str::<Interfaz>(cadena_json) {
         Ok(interfaz) => println!("{:?}", interfaz),
         Err(error) => println!("Error al deserializar: {}", error),
     }

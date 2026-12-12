@@ -1,13 +1,11 @@
-use serde_json::Value;
-
-fn procesar_vector(vector: Vec<Value>) {
+fn procesar_vector(vector: Vec<String>) {
     for elemento in &vector {
         println!("{}", elemento);
     }
 }
 
 fn main() {
-    let json = r#"
+    let cadena_json = r#"
     [
         "192.168.1.1",
         "192.168.1.4",
@@ -15,7 +13,7 @@ fn main() {
     ]
     "#;
 
-    match serde_json::from_str::<Vec<Value>>(json) {
+    match serde_json::from_str::<Vec<String>>(cadena_json) {
         Ok(vector) => procesar_vector(vector),
         Err(error) => println!("Error al deserializar: {}", error),
     }

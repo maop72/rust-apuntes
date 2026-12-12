@@ -16,7 +16,7 @@ fn main() {
     };
 
     match to_string_pretty(&interfaz) {
-        Ok(json) => println!("{}", json),
+        Ok(cadena_json) => println!("{}", cadena_json),
         Err(error) => println!("Error al serializar: {}", error),
     }
 }
