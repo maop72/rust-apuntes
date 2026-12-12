@@ -941,7 +941,7 @@ contiene, a su vez, un array de objetos.
 
 Trataremos la información contenida en un fichero *hosts*,
 ubicado en */etc/hosts* en el caso de Unix, Linux y macOS, y en
-*C:\Windows\System32\drivers\etc\hosts* en Microsoft Windows.
+*C:\\Windows\\System32\\drivers\\etc\\hosts* en Microsoft Windows.
 Este fichero permite resolver la dirección IP de una máquina sin
 consultar el DNS.
 
