@@ -16,8 +16,8 @@ fn main() {
     }
     "#;
 
-    match serde_json::from_str::<HashMap<String, Value>>(cadena_json) {
-        Ok(datos) => procesar(datos),
-        Err(error) => println!("Error al deserializar: {}", error),
-    }
+    let datos = serde_json::from_str::<HashMap<String, Value>>(cadena_json)
+        .expect("Error al deserializar");
+
+    procesar(datos);
 }

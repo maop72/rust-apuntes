@@ -13,8 +13,8 @@ fn main() {
     ]
     "#;
 
-    match serde_json::from_str::<Vec<String>>(cadena_json) {
-        Ok(vector) => procesar_vector(vector),
-        Err(error) => println!("Error al deserializar: {}", error),
-    }
+    let vector = serde_json::from_str::<Vec<String>>(cadena_json)
+        .expect("Error al deserializar");
+
+    procesar_vector(vector);
 }

@@ -16,9 +16,8 @@ fn main() {
         }
     "#;
 
-    match serde_json::from_str::<Interfaz>(cadena_json) {
-        Ok(interfaz) => println!("{:?}", interfaz),
-        Err(error) => println!("Error al deserializar: {}", error),
-    }
-}
+    let interfaz = serde_json::from_str::<Interfaz>(cadena_json)
+        .expect("Error al deserializar");
 
+    println!("{:?}", interfaz);
+}

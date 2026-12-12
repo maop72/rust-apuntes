@@ -43,12 +43,8 @@ fn main() {
 ]
     "#;
 
-    match serde_json::from_str::<Vec<Laboratorio>>(&cadena_json) {
-        Ok(laboratorios) => {
-            for laboratorio in &laboratorios {
-                println!("{:?}", laboratorio);
-            }
-        }
-        Err(error) => println!("Error al deserializar: {}", error),
-    }
+    let laboratorios = serde_json::from_str::<Vec<Laboratorio>>(cadena_json)
+        .expect("Error al deserializar");
+
+    println!("{:?}",laboratorios);
 }

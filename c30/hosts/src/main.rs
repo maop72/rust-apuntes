@@ -13,6 +13,17 @@ struct Host {
     host: String,
 }
 
+fn procesar(laboratorios: Vec<Laboratorio>) {
+    for laboratorio in &laboratorios {
+        println!("nombre:{}", laboratorio.nombre);
+        for host in &laboratorio.hosts {
+            println!("\tip: {}", host.ip);
+            println!("\tfqdn: {}", host.fqdn);
+            println!("\thost: {}\n", host.host);
+        }
+    }
+}
+
 fn main() {
     let cadena_json = r#"
 [
@@ -43,17 +54,8 @@ fn main() {
 ]
     "#;
 
-    match serde_json::from_str::<Vec<Laboratorio>>(&cadena_json) {
-        Ok(laboratorios) => {
-            for laboratorio in &laboratorios {
-                println!("nombre:{}", laboratorio.nombre);
-                for host in &laboratorio.hosts {
-                    println!("\tip: {}", host.ip);
-                    println!("\tfqdn: {}", host.fqdn);
-                    println!("\thost: {}\n", host.host);
-                }
-            }
-        }
-        Err(error) => println!("Error al deserializar: {}", error),
-    }
+    let laboratorios = serde_json::from_str::<Vec<Laboratorio>>(cadena_json)
+        .expect("Error al deserializar");
+
+    procesar(laboratorios);
 }

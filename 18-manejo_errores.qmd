@@ -385,14 +385,23 @@ sintaxis de Rust que permite escribir una cadena de métodos en
 líneas distintas, tal y como describimos en
 @sec-metodos-encadenados.
 
-En general, cuando una operación puede fallar durante una
-ejecución normal del programa es preferible tratar el error
-mediante `Result<T, E>`. Los métodos `unwrap()` y `expect()`
-deberían reservarse para situaciones en las que el programador
-considera que el error no debería producirse. Si esa suposición
-resulta ser incorrecta, `expect()` suele ser preferible, ya que
-el mensaje proporcionado por el programador facilita comprender
-qué suposición ha fallado y localizar el origen del problema.
+
+En general, cuando una operación puede fallar durante una ejecución 
+normal del programa es preferible tratar el error mediante `Result<T, E>`,
+con la expresión `match()`.
+
+Los métodos `unwrap()` y `expect()` deberían reservarse para situaciones 
+en las que:
+
+- O bien el programador considera que el error no debería producirse.
+
+- O bien si se produce el error, el programa no puede hacer otra cosa 
+  que finalizar mediante un panic.
+
+En este último caso, suele ser preferible `expect()`, ya que el mensaje 
+proporcionado por el programador facilita comprender qué ha sucedido 
+y localizar el origen del problema.
+
 
 ## Shadowing {#sec-shadowing}
 

@@ -789,15 +789,17 @@ implementaciones para los tipos habituales y permite generar
 otras automáticamente mediante derive.
 
 La biblioteca `serde_json` proporciona la función `from_str`, que
-recibe una cadena con un valor JSON y devuelve el valor
-correspondiente al tipo de datos indicado. Por ejemplo, podemos
-declarar un struct `Interfaz` y recuperarlo a partir de una
-cadena, con tal de que contenga un valor JSON compatible con este
-struct. Tendrá que ser un objeto JSON cuyas propiedades permitan
-inicializar los campos del struct. Las propiedades
-correspondientes a campos obligatorios deben estar presentes y
-sus valores deben ser compatibles con los tipos de datos
-declarados.
+recibe una cadena con un valor JSON y devuelve un `Result` que
+contiene el valor deserializado, si la operación tiene éxito, o
+un error si falla.
+
+Por ejemplo, podemos declarar un struct `Interfaz` y recuperarlo
+a partir de una cadena, con tal de que contenga un valor JSON
+compatible con este struct. Tendrá que ser un objeto JSON cuyas
+propiedades permitan inicializar los campos del struct. Las
+propiedades correspondientes a campos obligatorios deben estar
+presentes y sus valores deben ser compatibles con los tipos de
+datos declarados.
 
 ``` rust
 {{< include c30/deserialize/src/main.rs >}}
@@ -805,40 +807,41 @@ declarados.
 
 ::: {.text-end .small}
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde%3A%3ADeserialize%3B%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Interfaz%20%7B%0A%20%20%20%20nombre%3A%20String%2C%0A%20%20%20%20mtu%3A%20u32%2C%0A%20%20%20%20activa%3A%20bool%2C%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20%22mtu%22%3A%201500%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20%22activa%22%3A%20true%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CInterfaz%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28interfaz%29%20%3D%3E%20println%21%28%22%7B%3A%3F%7D%22%2C%20interfaz%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A%0A)
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde%3A%3ADeserialize%3B%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Interfaz%20%7B%0A%20%20%20%20nombre%3A%20String%2C%0A%20%20%20%20mtu%3A%20u32%2C%0A%20%20%20%20activa%3A%20bool%2C%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20%22mtu%22%3A%201500%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20%22activa%22%3A%20true%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20let%20interfaz%20%3D%20serde_json%3A%3Afrom_str%3A%3A%3CInterfaz%3E%28cadena_json%29%0A%20%20%20%20%20%20%20%20.expect%28%22Error%20al%20deserializar%22%29%3B%0A%0A%20%20%20%20println%21%28%22%7B%3A%3F%7D%22%2C%20interfaz%29%3B%0A%7D%0A)
 
 :::
 
-En este ejemplo utilizamos `r#"... "#` para definir una cadena
-literal (*raw string*), evitando tener que escapar las comillas
-dobles del documento JSON.
+- En este ejemplo utilizamos `r#"... "#` para definir una cadena
+  literal (*raw string*), evitando tener que escapar las comillas
+  dobles del documento JSON.
 
-El operador `::<Interfaz>` indica el tipo de dato que queremos
-obtener. Serde utiliza esa información para reconstruir la
-estructura, asociando cada propiedad JSON con el campo
-correspondiente.
+- El operador `::<Interfaz>` indica el tipo de dato que queremos
+  obtener. Serde utiliza esa información para reconstruir la
+  estructura, asociando cada propiedad JSON con el campo
+  correspondiente.
 
-En la sentencia
+- La llamada a `from_str` intenta deserializar la cadena JSON en
+  una estructura de tipo `Interfaz`. 
 
-``` rust
-println!("{:?}", interfaz),
-```
+- Tal y como vimos en la @sec-expect, el método `expect()` extrae
+  el valor contenido en el `Result` si la operación tiene éxito.
+  Si se produce un error durante la deserialización, provoca un
+  `panic!` mostrando el mensaje indicado.
 
-Recordemos que la cadena de formato `{:?}` indica que el valor
-debe mostrarse utilizando su representación de depuración
-(*Debug*). A diferencia de `{}`, que utiliza la representación
-habitual (*Display*), `{:?}` permite mostrar estructuras de
-datos, como structs o enums, incluyendo sus campos y valores.
-Para poder utilizarla con un struct definido por el programador,
-es necesario implementar el trait `Debug`, lo que puede hacerse
-automáticamente mediante `#[derive(Debug)]`.
+- En la sentencia
 
-La función devuelve un `Result`, ya que pueden producirse errores
-si el documento JSON tiene una sintaxis incorrecta o si sus datos
-no son compatibles con la estructura Rust indicada.
+  ``` rust
+  println!("{:?}", interfaz),
+  ```
 
-También podemos deserializar colecciones y estructuras anidadas,
-siempre que sus tipos implementen `Deserialize`.
+  La cadena de formato `{:?}` indica que el valor debe mostrarse
+  utilizando su representación de depuración (*Debug*). A
+  diferencia de `{}`, que utiliza la representación habitual
+  (*Display*), `{:?}` permite mostrar estructuras de datos, como
+  structs o enums, incluyendo sus campos y valores. Para poder
+  utilizarla con un struct definido por el programador, es
+  necesario implementar el trait `Debug`, lo que puede hacerse
+  automáticamente mediante `#[derive(Debug)]`.
 
 ### Deserialización a un vector
 
@@ -870,7 +873,7 @@ partir del array JSON.
 
 ::: {.text-end .small}
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20procesar_vector%28vector%3A%20Vec%3CString%3E%29%20%7B%0A%20%20%20%20for%20elemento%20in%20%26vector%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%22%2C%20elemento%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%22192.168.1.1%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.4%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.5%22%0A%20%20%20%20%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CString%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28vector%29%20%3D%3E%20procesar_vector%28vector%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20procesar_vector%28vector%3A%20Vec%3CString%3E%29%20%7B%0A%20%20%20%20for%20elemento%20in%20%26vector%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%22%2C%20elemento%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%22192.168.1.1%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.4%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.5%22%0A%20%20%20%20%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20let%20vector%20%3D%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CString%3E%3E%28cadena_json%29%0A%20%20%20%20%20%20%20%20.expect%28%22Error%20al%20deserializar%22%29%3B%0A%0A%20%20%20%20procesar_vector%28vector%29%3B%0A%7D%0A)
 
 :::
 
@@ -896,7 +899,7 @@ versión más sencilla, como esta:
 
 ::: {.text-end .small}
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%22192.168.1.1%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.4%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.5%22%0A%20%20%20%20%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CString%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28vector%29%20%3D%3E%20println%21%28%22%7B%3A%3F%7D%22%2C%20vector%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%22192.168.1.1%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.4%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.5%22%0A%20%20%20%20%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20let%20vector%20%3D%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CString%3E%3E%28cadena_json%29%0A%20%20%20%20%20%20%20%20.expect%28%22Error%20al%20deserializar%22%29%3B%0A%0A%20%20%20%20println%21%28%22%7B%3A%3F%7D%22%2C%20vector%29%3B%0A%7D%0A)
 
 :::
 
@@ -936,7 +939,7 @@ Tal y como muestra el siguiente ejemplo:
 
 ::: {.text-end .small}
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20String%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22direccion_ip%22%3A%20%22192.168.1.10%22%2C%0A%20%20%20%20%20%20%20%20%22mascara%22%3A%20%22255.255.255.0%22%2C%0A%20%20%20%20%20%20%20%20%22protocolo%22%3A%20%22IPv4%22%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20String%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28datos%29%20%3D%3E%20procesar%28datos%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20String%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22direccion_ip%22%3A%20%22192.168.1.10%22%2C%0A%20%20%20%20%20%20%20%20%22mascara%22%3A%20%22255.255.255.0%22%2C%0A%20%20%20%20%20%20%20%20%22protocolo%22%3A%20%22IPv4%22%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20let%20datos%20%3D%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20String%3E%3E%28cadena_json%29%0A%20%20%20%20%20%20%20%20.expect%28%22Error%20al%20deserializar%22%29%3B%0A%0A%20%20%20%20procesar%28datos%29%3B%0A%7D%0A)
 
 :::
 
@@ -969,9 +972,16 @@ Por tanto, podemos utilizar `Value` como tipo de los valores del
 
 Por ejemplo:
 
+
 ``` rust
 {{< include c30/deser_hash_hetero/src/main.rs >}}
 ```
+
+::: {.text-end .small}
+
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde_json%3A%3AValue%3B%0Ause%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20Value%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22mtu%22%3A%201500%2C%0A%20%20%20%20%20%20%20%20%22activa%22%3A%20true%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20let%20datos%20%3D%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20Value%3E%3E%28cadena_json%29%0A%20%20%20%20%20%20%20%20.expect%28%22Error%20al%20deserializar%22%29%3B%0A%0A%20%20%20%20procesar%28datos%29%3B%0A%7D%0A)
+
+:::
 
 En este ejemplo, el campo `nombre` contiene una cadena, `mtu` un
 número y `activa` un valor booleano. Todos ellos se almacenan en
@@ -1016,7 +1026,7 @@ contiene, a su vez, un array de objetos.
 
 Trataremos la información contenida en un fichero *hosts*,
 ubicado en */etc/hosts* en el caso de Unix, Linux y macOS, y en
-*C:\\Windows\\System32\\drivers\\etc\\hosts* en Microsoft Windows.
+*C:\Windows\System32\drivers\etc\hosts* en Microsoft Windows.
 Este fichero permite resolver la dirección IP de una máquina sin
 consultar el DNS.
 
@@ -1100,7 +1110,7 @@ estructura:
 
 ::: {.text-end .small}
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde%3A%3ADeserialize%3B%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Laboratorio%20%7B%0A%20%20%20%20nombre%3A%20String%2C%0A%20%20%20%20hosts%3A%20Vec%3CHost%3E%2C%0A%7D%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Host%20%7B%0A%20%20%20%20ip%3A%20String%2C%0A%20%20%20%20fqdn%3A%20String%2C%0A%20%20%20%20host%3A%20String%2C%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%5B%0A%20%20%7B%0A%20%20%20%20%22nombre%22%3A%20%22l2009%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.64%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.65%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc01.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%2C%0A%20%20%7B%20%20%20%20%20%0A%20%20%20%20%22nombre%22%3A%20%22l3103%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.33%22%2C%20%22fqdn%22%3A%20%22f-l3103-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l3103-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.34%22%2C%0A%20%20%20%20%20%20%20%20%22fqdn%22%3A%20%22f-l3103-pc01.aulas.eif.urjc.es%22%2C%0A%20%20%20%20%20%20%20%20%22host%22%3A%20%22f-l3103-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%0A%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CLaboratorio%3E%3E%28%26cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28laboratorios%29%20%3D%3E%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20for%20laboratorio%20in%20%26laboratorios%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22nombre%3A%7B%7D%22%2C%20laboratorio.nombre%29%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20for%20host%20in%20%26laboratorio.hosts%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%5Ctip%3A%20%7B%7D%22%2C%20host.ip%29%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%5Ctfqdn%3A%20%7B%7D%22%2C%20host.fqdn%29%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%5Cthost%3A%20%7B%7D%5Cn%22%2C%20host.host%29%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde%3A%3ADeserialize%3B%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Laboratorio%20%7B%0A%20%20%20%20nombre%3A%20String%2C%0A%20%20%20%20hosts%3A%20Vec%3CHost%3E%2C%0A%7D%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Host%20%7B%0A%20%20%20%20ip%3A%20String%2C%0A%20%20%20%20fqdn%3A%20String%2C%0A%20%20%20%20host%3A%20String%2C%0A%7D%0A%0Afn%20procesar%28laboratorios%3A%20Vec%3CLaboratorio%3E%29%20%7B%0A%20%20%20%20for%20laboratorio%20in%20%26laboratorios%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22nombre%3A%7B%7D%22%2C%20laboratorio.nombre%29%3B%0A%20%20%20%20%20%20%20%20for%20host%20in%20%26laboratorio.hosts%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%5Ctip%3A%20%7B%7D%22%2C%20host.ip%29%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%5Ctfqdn%3A%20%7B%7D%22%2C%20host.fqdn%29%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%5Cthost%3A%20%7B%7D%5Cn%22%2C%20host.host%29%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%5B%0A%20%20%7B%0A%20%20%20%20%22nombre%22%3A%20%22l2009%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.64%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.65%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc01.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%2C%0A%20%20%7B%20%20%20%20%20%0A%20%20%20%20%22nombre%22%3A%20%22l3103%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.33%22%2C%20%22fqdn%22%3A%20%22f-l3103-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l3103-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.34%22%2C%0A%20%20%20%20%20%20%20%20%22fqdn%22%3A%20%22f-l3103-pc01.aulas.eif.urjc.es%22%2C%0A%20%20%20%20%20%20%20%20%22host%22%3A%20%22f-l3103-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%0A%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20let%20laboratorios%20%3D%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CLaboratorio%3E%3E%28cadena_json%29%0A%20%20%20%20%20%20%20%20.expect%28%22Error%20al%20deserializar%22%29%3B%0A%0A%20%20%20%20procesar%28laboratorios%29%3B%0A%7D%0A)
 
 :::
 
@@ -1177,7 +1187,7 @@ programa, como esta:
 
 ::: {.text-end .small}
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde%3A%3ADeserialize%3B%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Laboratorio%20%7B%0A%20%20%20%20nombre%3A%20String%2C%0A%20%20%20%20hosts%3A%20Vec%3CHost%3E%2C%0A%7D%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Host%20%7B%0A%20%20%20%20ip%3A%20String%2C%0A%20%20%20%20fqdn%3A%20String%2C%0A%20%20%20%20host%3A%20String%2C%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%5B%0A%20%20%7B%0A%20%20%20%20%22nombre%22%3A%20%22l2009%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.64%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.65%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc01.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%2C%0A%20%20%7B%20%20%20%20%20%0A%20%20%20%20%22nombre%22%3A%20%22l3103%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.33%22%2C%20%22fqdn%22%3A%20%22f-l3103-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l3103-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.34%22%2C%0A%20%20%20%20%20%20%20%20%22fqdn%22%3A%20%22f-l3103-pc01.aulas.eif.urjc.es%22%2C%0A%20%20%20%20%20%20%20%20%22host%22%3A%20%22f-l3103-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%0A%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CLaboratorio%3E%3E%28%26cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28laboratorios%29%20%3D%3E%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20for%20laboratorio%20in%20%26laboratorios%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%7B%3A%3F%7D%22%2C%20laboratorio%29%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde%3A%3ADeserialize%3B%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Laboratorio%20%7B%0A%20%20%20%20nombre%3A%20String%2C%0A%20%20%20%20hosts%3A%20Vec%3CHost%3E%2C%0A%7D%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Host%20%7B%0A%20%20%20%20ip%3A%20String%2C%0A%20%20%20%20fqdn%3A%20String%2C%0A%20%20%20%20host%3A%20String%2C%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%5B%0A%20%20%7B%0A%20%20%20%20%22nombre%22%3A%20%22l2009%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.64%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.65%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc01.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%2C%0A%20%20%7B%20%20%20%20%20%0A%20%20%20%20%22nombre%22%3A%20%22l3103%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.33%22%2C%20%22fqdn%22%3A%20%22f-l3103-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l3103-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.34%22%2C%0A%20%20%20%20%20%20%20%20%22fqdn%22%3A%20%22f-l3103-pc01.aulas.eif.urjc.es%22%2C%0A%20%20%20%20%20%20%20%20%22host%22%3A%20%22f-l3103-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%0A%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20let%20laboratorios%20%3D%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CLaboratorio%3E%3E%28cadena_json%29%0A%20%20%20%20%20%20%20%20.expect%28%22Error%20al%20deserializar%22%29%3B%0A%0A%20%20%20%20println%21%28%22%7B%3A%3F%7D%22%2Claboratorios%29%3B%0A%7D%0A)
 
 :::
 
@@ -1219,14 +1229,14 @@ programa, como esta:
   que proporciona las funciones necesarias para convertir datos
   entre estructuras Rust y documentos JSON.
 
-- Para serializar datos podemos utilizar las siguientes
-  funciones de `serde_json`:
+- Para serializar datos podemos utilizar las siguientes funciones
+  de `serde_json`:
 
   - `to_string()`, que convierte un valor Rust en una cadena JSON
     compacta.
   - `to_string_pretty()`, que realiza la misma operación,
-    generando una representación JSON con formato y sangrado
-    para facilitar su lectura.
+    generando una representación JSON con formato y sangrado para
+    facilitar su lectura.
 
   Ambas funciones devuelven un `Result`, ya que la operación
   puede producir errores.
@@ -1237,11 +1247,11 @@ programa, como esta:
   es del tipo indicado mediante el parámetro genérico de la
   función.
 
-- Serde proporciona implementaciones de los traits
-  `Serialize` y `Deserialize` para los tipos habituales de Rust,
-  como números, cadenas, vectores y otras colecciones. También
-  podemos generar automáticamente estas implementaciones para
-  nuestras propias estructuras mediante el atributo `derive`:
+- Serde proporciona implementaciones de los traits `Serialize` y
+  `Deserialize` para los tipos habituales de Rust, como números,
+  cadenas, vectores y otras colecciones. También podemos generar
+  automáticamente estas implementaciones para nuestras propias
+  estructuras mediante el atributo `derive`:
 
   - `#[derive(Serialize)]`
   - `#[derive(Deserialize)]`
@@ -1270,4 +1280,3 @@ programa, como esta:
   También es posible representar y deserializar estructuras
   anidadas. Para ello, los tipos de datos utilizados deben
   implementar el trait `Deserialize`.
-
