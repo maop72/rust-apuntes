@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 fn procesar(datos: HashMap<String, Value>) {
     for (clave, valor) in &datos {
-        println!("{}: {}", clave, valor.as_str().unwrap());
+        println!("{}: {}", clave, valor);
     }
 }
 
@@ -11,9 +11,8 @@ fn main() {
     let cadena_json = r#"
     {
         "nombre": "eth0",
-        "direccion_ip": "192.168.1.10",
-        "mascara": "255.255.255.0",
-        "protocolo": "IPv4"
+        "mtu": 1500,
+        "activa": true
     }
     "#;
 

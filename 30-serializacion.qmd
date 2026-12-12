@@ -904,138 +904,108 @@ La cadena de formato `{:?}` nos permite mostrar directamente el
 contenido del vector, sin necesidad de recorrerlo para mostrar
 sus elementos individualmente.
 
-### Deserialización a un HashMap
+### Deserialización a un `HashMap` con valores homogéneos
 
-Cuando deserializamos un objeto JSON en un `struct`, conocemos de
-antemano los nombres y los tipos de sus campos, que están
-definidos en el código fuente. Sin embargo, en ocasiones
-necesitamos procesar objetos JSON cuya estructura no conocemos de
-antemano, por ejemplo, porque sus propiedades pueden variar. En
-estos casos podemos utilizar un `HashMap<String, Value>`, donde
-las claves son cadenas con los nombres de las propiedades y los
-valores son de tipo `serde_json::Value`. Este último tipo permite
-representar cualquiera de los tipos de datos que admite JSON:
-cadenas, números, valores booleanos, arrays, objetos y el valor
-nulo.
+Como vimos en la @sec-objetos_json, un objeto JSON es una
+colecciones de pares clave-valor, donde las claves han de ser
+cadenas y los valores pueden ser heterogéneos: números, cadenas,
+booleanos, arrays, otros objetos, etc. Esto complica un poco la
+deserialización, así que empecemos por un caso más sencillo:
+supongamos que los valores son todos del mismo tipo. Por ejemplo,
+cadenas.
 
-Teniendo esto en cuenta, deserializar una cadena que contiene un
-objeto JSON en un HashMap de Rust es muy similar al caso visto en
-la sección anterior, basta reemplazar
+En este caso, deserializar una cadena que contiene un objeto JSON
+en un `HashMap` de Rust es muy similar al caso visto en la
+sección anterior. Basta con reemplazar
 
 ``` rust
-serde_json::from_str::<Vec<Value>>()
+serde_json::from_str::<Vec<String>>()
 ```
 
 por
 
 ``` rust
-serde_json::from_str::<HashMap<String, Value>>()
+serde_json::from_str::<HashMap<String, String>>()
 ```
 
 Tal y como muestra el siguiente ejemplo:
 
 ``` rust
-{{< include c30/deser_hash/src/main.rs >}}
+{{< include c30/deser_hash_homo/src/main.rs >}}
 ```
 
 ::: {.text-end .small}
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde_json%3A%3AValue%3B%0Ause%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20Value%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22direccion_ip%22%3A%20%22192.168.1.10%22%2C%0A%20%20%20%20%20%20%20%20%22mascara%22%3A%20%22255.255.255.0%22%2C%0A%20%20%20%20%20%20%20%20%22protocolo%22%3A%20%22IPv4%22%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20Value%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28datos%29%20%3D%3E%20procesar%28datos%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20String%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22direccion_ip%22%3A%20%22192.168.1.10%22%2C%0A%20%20%20%20%20%20%20%20%22mascara%22%3A%20%22255.255.255.0%22%2C%0A%20%20%20%20%20%20%20%20%22protocolo%22%3A%20%22IPv4%22%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20String%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28datos%29%20%3D%3E%20procesar%28datos%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
 
 :::
 
-Cuando ejecutamos este programa, el resultado es:
+### Deserialización a un `HashMap` con valores heterogéneos
 
-``` text
-mascara: "255.255.255.0"
-nombre: "eth0"
-direccion_ip: "192.168.1.10"
-protocolo: "IPv4"
-```
+Supongamos ahora que los valores del `HashMap` son de diferentes
+tipos. Ya no podríamos utilizar un tipo como `String` para
+representar todos los valores, puesto que estos pueden ser
+cadenas, números, booleanos, arrays, objetos, etc.
 
-Esto puede sorprendernos, tal vez cabría esperar que los valores
-fueran directamente las cadenas, sin las comillas. Es decir:
+En este caso, necesitaremos el tipo `serde_json::Value`, que
+permite representar cualquier valor JSON, independientemente de
+su tipo.
 
-``` text
-mascara: 255.255.255.0
-nombre: eth0
-direccion_ip: 192.168.1.10
-protocolo: IPv4
-```
+`serde_json::Value` es un tipo enumerado (`enum`) que contempla
+las distintas clases de valores que podemos encontrar en un
+documento JSON:
 
-Pero no es el caso. Cuando deserializamos un `HashMap` mediante
-`serde_json::from_str::<HashMap<String, Value>>` obtenemos un
-`HashMap` cuyos valores son de tipo `serde_json::Value`, no
-directamente un `String`. Como hemos visto, `serde_json::Value`
-permite representar cualquiera de los tipos de datos admitidos
-por JSON.
+- `Null`: el valor `null`.
+- `Bool`: un valor booleano.
+- `Number`: un número.
+- `String`: una cadena de caracteres.
+- `Array`: un array de valores JSON.
+- `Object`: un objeto JSON, es decir, un conjunto de pares
+  clave-valor.
 
-Si necesitamos la cadena contenida en cada elemento, podemos
-utilizar el método `as_str()`, que devuelve un `Option<&str>`.
+Por tanto, podemos utilizar `Value` como tipo de los valores del
+`HashMap`, obteniendo una estructura de tipo
+`HashMap<String, Value>`.
 
-- Si el valor JSON es realmente una cadena, el Option contendrá
-  una referencia a ella, un `&str`.
-
-- En otro caso, contendrá `None`.
-
-En nuestro ejemplo utilizamos `unwrap()` para extraer la cadena
-del Option, suponiendo que todos los valores del `HashMap` son
-cadenas. Si no fuera así, `unwrap()` provocaría un *panic* (error
-en tiempo de ejecución). Naturalmente, si quisiéramos controlar
-qué sucede en caso de error, usaríamos `match`, no `unwrap()`.
-
-Por tanto, para obtener las cadenas contenidas en el `HashMap`, y
-no los `serde_json::Value` solo tenemos que reemplazar esta línea
+Por ejemplo:
 
 ``` rust
-println!("{}: {}", clave, valor);
+{{< include c30/deser_hash_hetero/src/main.rs >}}
 ```
 
-por esta otra
+En este ejemplo, el campo `nombre` contiene una cadena, `mtu` un
+número y `activa` un valor booleano. Todos ellos se almacenan en
+el `HashMap` como valores de tipo `Value`.
 
-``` rust
-println!("{}: {}", clave, valor.as_str().unwrap());
-```
+Cuando necesitemos acceder al contenido de un valor, podemos
+utilizar los métodos que proporciona `Value` para obtener el dato
+correspondiente a su tipo. Por ejemplo:
 
-El programa completo resulta así:
+- `as_str()` permite obtener una cadena (`Option<&str>`).
+- `as_i64()` permite obtener un número entero (`Option<i64>`).
+- `as_f64()` permite obtener un número en coma flotante
+  (`Option<f64>`).
+- `as_bool()` permite obtener un valor booleano (`Option<bool>`).
+- `as_array()` permite obtener una referencia a un array
+  (`Option<&Vec<Value>>`).
+- `as_object()` permite obtener una referencia a un objeto
+  (`Option<&Map<String, Value>>`).
 
-``` rust
-{{< include c30/deser_hash_string/src/main.rs >}}
-```
+Estos métodos devuelven un `Option` porque el valor JSON podría
+no ser del tipo esperado. Por ejemplo, si intentamos obtener como
+entero un valor que contiene una cadena, `as_i64()` devolverá
+`None`.
 
-::: {.text-end .small}
+También podemos averiguar qué tipo de valor contiene un `Value`
+sin necesidad de intentar convertirlo. Para ello, dispone de los
+siguientes métodos, que devuelven un valor booleano:
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde_json%3A%3AValue%3B%0Ause%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20Value%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor.as_str%28%29.unwrap%28%29%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22direccion_ip%22%3A%20%22192.168.1.10%22%2C%0A%20%20%20%20%20%20%20%20%22mascara%22%3A%20%22255.255.255.0%22%2C%0A%20%20%20%20%20%20%20%20%22protocolo%22%3A%20%22IPv4%22%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20Value%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28datos%29%20%3D%3E%20procesar%28datos%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
-
-:::
-
-Del mismo modo, si necesitamos acceder al contenido de estos
-valores de tipo `serde_json::Value` como otros tipos básicos de
-Rust, disponemos de métodos específicos:
-
-| Método        | Tipo devuelto                 |
-|---------------|-------------------------------|
-| `as_str()`    | `Option<&str>`                |
-| `as_bool()`   | `Option<bool>`                |
-| `as_i64()`    | `Option<i64>`                 |
-| `as_u64()`    | `Option<u64>`                 |
-| `as_f64()`    | `Option<f64>`                 |
-| `as_array()`  | `Option<&Vec<Value>>`         |
-| `as_object()` | `Option<&Map<String, Value>>` |
-
-Estos métodos permiten acceder al contenido de un valor JSON como
-una cadena, un booleano, un número, un array o un objeto,
-respectivamente. Todos ellos devuelven un `Option`, que representa
-la posibilidad de que el valor JSON no sea del tipo solicitado.
-Si el tipo coincide, se obtiene el valor correspondiente `(Some)`;
-en caso contrario, se obtiene `None`. No se trata, por tanto, de
-que se haya producido un error durante la deserialización, sino
-simplemente de que el valor JSON no tiene el tipo que esperamos.
-
-Obsérvese que estos son métodos específicos del módulo
-`serde_json`. No deben confundirse con los mecanismos generales
-de conversión de tipos en Rust que tratamos en la
-@sec-conversion_tipos.
+- `is_null()`: comprueba si contiene el valor `null`.
+- `is_boolean()`: comprueba si contiene un valor booleano.
+- `is_number()`: comprueba si contiene un número.
+- `is_string()`: comprueba si contiene una cadena.
+- `is_array()`: comprueba si contiene un array.
+- `is_object()`: comprueba si contiene un objeto JSON.
 
 ### Deserialización de estructuras anidadas
 
@@ -1244,45 +1214,60 @@ programa, como esta:
   - `Deserialize`, que permite reconstruir estructuras de datos
     Rust a partir de esas representaciones.
 
-- Para trabajar con JSON utilizamos la biblioteca `serde_json`,
-  que implementa los mecanismos de Serde para este formato. Es
-  necesario añadir las dependencias correspondientes al proyecto
-  y habilitar la funcionalidad `derive` para generar
-  automáticamente las implementaciones de ambos traits.
+- Serde es independiente del formato de serialización utilizado.
+  Para trabajar con JSON utilizamos la biblioteca `serde_json`,
+  que proporciona las funciones necesarias para convertir datos
+  entre estructuras Rust y documentos JSON.
 
-- La función `serde_json::to_string()` permite serializar un
-  valor en una cadena JSON compacta, mientras que
-  `serde_json::to_string_pretty()` genera una representación más
-  legible, con espacios y saltos de línea. Ambas devuelven un
-  `Result`, ya que la operación puede producir un error.
+- Para serializar datos podemos utilizar las siguientes
+  funciones de `serde_json`:
 
-- La función `serde_json::from_str()` permite deserializar una
-  cadena JSON en un tipo de datos Rust. El tipo de destino se
-  indica mediante el operador `::<Tipo>`. La función también
-  devuelve un `Result`, que permite gestionar los posibles
-  errores de sintaxis o incompatibilidad entre los datos y el
-  tipo esperado.
+  - `to_string()`, que convierte un valor Rust en una cadena JSON
+    compacta.
+  - `to_string_pretty()`, que realiza la misma operación,
+    generando una representación JSON con formato y sangrado
+    para facilitar su lectura.
 
-- Podemos deserializar directamente documentos JSON en distintos
-  tipos de Rust:
+  Ambas funciones devuelven un `Result`, ya que la operación
+  puede producir errores.
 
-  - `Struct`, cuando conocemos de antemano la estructura de los
-    datos.
-  - `Vec<T>`, cuando el documento contiene un array de elementos
-    de tipo `T`.
-  - `HashMap<String, Value>`, cuando necesitamos procesar objetos
-    cuyas propiedades no conocemos de antemano.
+- Para deserializar una cadena JSON podemos utilizar
+  `serde_json::from_str()`. Esta función recibe una cadena y
+  devuelve un `Result` cuyo valor, si la operación tiene éxito,
+  es del tipo indicado mediante el parámetro genérico de la
+  función.
 
-- El tipo `serde_json::Value` permite representar cualquiera de
-  los valores admitidos por JSON. Sus métodos `as_str()`,
-  `as_bool()`, `as_i64()`, `as_array()`, etc., permiten acceder a
-  un valor como un tipo concreto de Rust. Estos métodos devuelven
-  un `Option`, ya que el valor JSON podría no ser del tipo
-  solicitado.
+- Serde proporciona implementaciones de los traits
+  `Serialize` y `Deserialize` para los tipos habituales de Rust,
+  como números, cadenas, vectores y otras colecciones. También
+  podemos generar automáticamente estas implementaciones para
+  nuestras propias estructuras mediante el atributo `derive`:
 
-- Mediante la definición de estructuras Rust anidadas podemos
-  deserializar documentos JSON complejos. Serde reconstruye
-  recursivamente toda la jerarquía de estructuras, siempre que
-  sus tipos implementen `Deserialize`. Una vez completada la
-  operación, podemos acceder directamente a los campos y recorrer
-  las colecciones mediante los mecanismos habituales de Rust.
+  - `#[derive(Serialize)]`
+  - `#[derive(Deserialize)]`
+
+- La biblioteca `serde_json` proporciona el tipo `Value`, que
+  permite representar cualquier valor JSON sin necesidad de
+  conocer previamente su tipo concreto. Sus variantes son:
+
+  - `Null`: valor nulo.
+  - `Bool`: valor booleano.
+  - `Number`: valor numérico.
+  - `String`: cadena de caracteres.
+  - `Array`: array de valores JSON.
+  - `Object`: objeto JSON.
+
+- Los valores de tipo `Value` disponen de métodos `as_*()` para
+  obtener su contenido como un tipo concreto. Estos métodos
+  devuelven un `Option`, que será `None` si el valor no es del
+  tipo esperado. También disponen de métodos `is_*()` para
+  comprobar qué tipo de valor contienen, que devuelven un
+  booleano.
+
+- Podemos deserializar directamente documentos JSON en
+  estructuras de datos Rust, incluyendo vectores, mapas
+  asociativos (`HashMap`) y estructuras propias (`struct`).
+  También es posible representar y deserializar estructuras
+  anidadas. Para ello, los tipos de datos utilizados deben
+  implementar el trait `Deserialize`.
+

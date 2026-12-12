@@ -1,7 +1,6 @@
-use serde_json::Value;
 use std::collections::HashMap;
 
-fn procesar(datos: HashMap<String, Value>) {
+fn procesar(datos: HashMap<String, String>) {
     for (clave, valor) in &datos {
         println!("{}: {}", clave, valor);
     }
@@ -17,7 +16,7 @@ fn main() {
     }
     "#;
 
-    match serde_json::from_str::<HashMap<String, Value>>(cadena_json) {
+    match serde_json::from_str::<HashMap<String, String>>(cadena_json) {
         Ok(datos) => procesar(datos),
         Err(error) => println!("Error al deserializar: {}", error),
     }
