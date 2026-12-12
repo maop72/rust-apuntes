@@ -11,8 +11,9 @@ fn main() {
     let cadena_json = r#"
     {
         "nombre": "eth0",
-        "mtu": 1500,
-        "activa": true
+        "direccion_ip": "192.168.1.10",
+        "mascara": "255.255.255.0",
+        "protocolo": "IPv4"
     }
     "#;
 

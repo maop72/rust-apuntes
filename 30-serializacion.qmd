@@ -782,14 +782,14 @@ adaptados a las necesidades de nuestro programa.
 
 La operación inversa a la serialización consiste en reconstruir
 una estructura de datos Rust a partir de una representación JSON.
-El trait serde::Deserialize define una interfaz que pueden
+El trait `serde::Deserialize` define una interfaz que pueden
 implementar distintos tipos para permitir que sus valores se
 reconstruyan a partir de datos externos. Serde proporciona
 implementaciones para los tipos habituales y permite generar
 otras automáticamente mediante derive.
 
 La biblioteca `serde_json` proporciona la función `from_str`, que
-recibe una cadena con un documento JSON y devuelve el valor
+recibe una cadena con un valor JSON y devuelve el valor
 correspondiente al tipo de datos indicado. Por ejemplo, podemos
 declarar un struct `Interfaz` y recuperarlo a partir de una
 cadena, con tal de que contenga un valor JSON compatible con este
@@ -817,6 +817,21 @@ El operador `::<Interfaz>` indica el tipo de dato que queremos
 obtener. Serde utiliza esa información para reconstruir la
 estructura, asociando cada propiedad JSON con el campo
 correspondiente.
+
+En la sentencia
+
+``` rust
+println!("{:?}", interfaz),
+```
+
+Recordemos que la cadena de formato `{:?}` indica que el valor
+debe mostrarse utilizando su representación de depuración
+(*Debug*). A diferencia de `{}`, que utiliza la representación
+habitual (*Display*), `{:?}` permite mostrar estructuras de
+datos, como structs o enums, incluyendo sus campos y valores.
+Para poder utilizarla con un struct definido por el programador,
+es necesario implementar el trait `Debug`, lo que puede hacerse
+automáticamente mediante `#[derive(Debug)]`.
 
 La función devuelve un `Result`, ya que pueden producirse errores
 si el documento JSON tiene una sintaxis incorrecta o si sus datos
@@ -864,6 +879,31 @@ porque Serde ya proporciona implementaciones para los tipos
 habituales de Rust, como String y Vec. En este caso, podemos
 deserializar directamente el array JSON en un Vec<String>
 
+#### Sugerencia para el desarrollo {#sec-sugerencia_desarrollo}
+
+Si no tenemos mucha experiencia en programación, tanto en general
+como en Rust en particular, intentar desarrollar directamente el
+ejemplo anterior puede llevarnos a cometer bastantes errores.
+Aplicando el principio de *divide y vencerás*, es preferible
+abordar el problema por etapas. Podemos empezar por deserializar
+el vector y mostrarlo en crudo, antes de pasar a procesar cada
+uno de sus elementos. Como paso intermedio, podemos escribir una
+versión más sencilla, como esta:
+
+``` rust
+{{< include c30/deser_vec_debug/src/main.rs >}}
+```
+
+::: {.text-end .small}
+
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%22192.168.1.1%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.4%22%2C%0A%20%20%20%20%20%20%20%20%22192.168.1.5%22%0A%20%20%20%20%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CString%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28vector%29%20%3D%3E%20println%21%28%22%7B%3A%3F%7D%22%2C%20vector%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+
+:::
+
+La cadena de formato `{:?}` nos permite mostrar directamente el
+contenido del vector, sin necesidad de recorrerlo para mostrar
+sus elementos individualmente.
+
 ### Deserialización a un HashMap
 
 Cuando deserializamos un objeto JSON en un `struct`, conocemos de
@@ -900,13 +940,78 @@ Tal y como muestra el siguiente ejemplo:
 
 ::: {.text-end .small}
 
-[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde_json%3A%3AValue%3B%0Ause%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20Value%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22mtu%22%3A%201500%2C%0A%20%20%20%20%20%20%20%20%22activa%22%3A%20true%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20Value%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28datos%29%20%3D%3E%20procesar%28datos%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde_json%3A%3AValue%3B%0Ause%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20Value%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22direccion_ip%22%3A%20%22192.168.1.10%22%2C%0A%20%20%20%20%20%20%20%20%22mascara%22%3A%20%22255.255.255.0%22%2C%0A%20%20%20%20%20%20%20%20%22protocolo%22%3A%20%22IPv4%22%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20Value%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28datos%29%20%3D%3E%20procesar%28datos%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
 
 :::
 
-Si necesitamos acceder al contenido de estos valores de tipo
-`serde_json::Value` como tipos básicos de Rust, disponemos de
-métodos específicos:
+Cuando ejecutamos este programa, el resultado es:
+
+``` text
+mascara: "255.255.255.0"
+nombre: "eth0"
+direccion_ip: "192.168.1.10"
+protocolo: "IPv4"
+```
+
+Esto puede sorprendernos, tal vez cabría esperar que los valores
+fueran directamente las cadenas, sin las comillas. Es decir:
+
+``` text
+mascara: 255.255.255.0
+nombre: eth0
+direccion_ip: 192.168.1.10
+protocolo: IPv4
+```
+
+Pero no es el caso. Cuando deserializamos un `HashMap` mediante
+`serde_json::from_str::<HashMap<String, Value>>` obtenemos un
+`HashMap` cuyos valores son de tipo `serde_json::Value`, no
+directamente un `String`. Como hemos visto, `serde_json::Value`
+permite representar cualquiera de los tipos de datos admitidos
+por JSON.
+
+Si necesitamos la cadena contenida en cada elemento, podemos
+utilizar el método `as_str()`, que devuelve un `Option<&str>`.
+
+- Si el valor JSON es realmente una cadena, el Option contendrá
+  una referencia a ella, un `&str`.
+
+- En otro caso, contendrá `None`.
+
+En nuestro ejemplo utilizamos `unwrap()` para extraer la cadena
+del Option, suponiendo que todos los valores del `HashMap` son
+cadenas. Si no fuera así, `unwrap()` provocaría un *panic* (error
+en tiempo de ejecución). Naturalmente, si quisiéramos controlar
+qué sucede en caso de error, usaríamos `match`, no `unwrap()`.
+
+Por tanto, para obtener las cadenas contenidas en el `HashMap`, y
+no los `serde_json::Value` solo tenemos que reemplazar esta línea
+
+``` rust
+println!("{}: {}", clave, valor);
+```
+
+por esta otra
+
+``` rust
+println!("{}: {}", clave, valor.as_str().unwrap());
+```
+
+El programa completo resulta así:
+
+``` rust
+{{< include c30/deser_hash_string/src/main.rs >}}
+```
+
+::: {.text-end .small}
+
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde_json%3A%3AValue%3B%0Ause%20std%3A%3Acollections%3A%3AHashMap%3B%0A%0Afn%20procesar%28datos%3A%20HashMap%3CString%2C%20Value%3E%29%20%7B%0A%20%20%20%20for%20%28clave%2C%20valor%29%20in%20%26datos%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7B%7D%3A%20%7B%7D%22%2C%20clave%2C%20valor.as_str%28%29.unwrap%28%29%29%3B%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22nombre%22%3A%20%22eth0%22%2C%0A%20%20%20%20%20%20%20%20%22direccion_ip%22%3A%20%22192.168.1.10%22%2C%0A%20%20%20%20%20%20%20%20%22mascara%22%3A%20%22255.255.255.0%22%2C%0A%20%20%20%20%20%20%20%20%22protocolo%22%3A%20%22IPv4%22%0A%20%20%20%20%7D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CHashMap%3CString%2C%20Value%3E%3E%28cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28datos%29%20%3D%3E%20procesar%28datos%29%2C%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+
+:::
+
+Del mismo modo, si necesitamos acceder al contenido de estos
+valores de tipo `serde_json::Value` como otros tipos básicos de
+Rust, disponemos de métodos específicos:
 
 | Método        | Tipo devuelto                 |
 |---------------|-------------------------------|
@@ -920,10 +1025,10 @@ métodos específicos:
 
 Estos métodos permiten acceder al contenido de un valor JSON como
 una cadena, un booleano, un número, un array o un objeto,
-respectivamente. Todos ellos devuelven un Option, que representa
+respectivamente. Todos ellos devuelven un `Option`, que representa
 la posibilidad de que el valor JSON no sea del tipo solicitado.
-Si el tipo coincide, se obtiene el valor correspondiente (Some);
-en caso contrario, se obtiene None. No se trata, por tanto, de
+Si el tipo coincide, se obtiene el valor correspondiente `(Some)`;
+en caso contrario, se obtiene `None`. No se trata, por tanto, de
 que se haya producido un error durante la deserialización, sino
 simplemente de que el valor JSON no tiene el tipo que esperamos.
 
@@ -941,7 +1046,7 @@ contiene, a su vez, un array de objetos.
 
 Trataremos la información contenida en un fichero *hosts*,
 ubicado en */etc/hosts* en el caso de Unix, Linux y macOS, y en
-*C:\\Windows\\System32\\drivers\\etc\\hosts* en Microsoft Windows.
+*C:\Windows\System32\drivers\etc\hosts* en Microsoft Windows.
 Este fichero permite resolver la dirección IP de una máquina sin
 consultar el DNS.
 
@@ -1089,6 +1194,22 @@ deserialización se completa correctamente, un vector de elementos
   podemos acceder directamente a sus campos mediante el operador
   punto. No necesitamos utilizar los métodos `as_...()` de
   `serde_json::Value`, que vimos en el apartado anterior.
+
+#### Sugerencia para el desarrollo
+
+Aplicando de nuevo lo dicho en la @sec-sugerencia_desarrollo,
+puede ser conveniente empezar por una versión simplificada del
+programa, como esta:
+
+``` rust
+{{< include c30/hosts_debug/src/main.rs >}}
+```
+
+::: {.text-end .small}
+
+[Ejecutar▶](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=use%20serde%3A%3ADeserialize%3B%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Laboratorio%20%7B%0A%20%20%20%20nombre%3A%20String%2C%0A%20%20%20%20hosts%3A%20Vec%3CHost%3E%2C%0A%7D%0A%0A%23%5Bderive%28Debug%2C%20Deserialize%29%5D%0Astruct%20Host%20%7B%0A%20%20%20%20ip%3A%20String%2C%0A%20%20%20%20fqdn%3A%20String%2C%0A%20%20%20%20host%3A%20String%2C%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20cadena_json%20%3D%20r%23%22%0A%5B%0A%20%20%7B%0A%20%20%20%20%22nombre%22%3A%20%22l2009%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.64%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.70.65%22%2C%20%22fqdn%22%3A%20%22f-l2009-pc01.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l2009-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%2C%0A%20%20%7B%20%20%20%20%20%0A%20%20%20%20%22nombre%22%3A%20%22l3103%22%2C%0A%20%20%20%20%22hosts%22%3A%20%5B%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.33%22%2C%20%22fqdn%22%3A%20%22f-l3103-pc00.aulas.eif.urjc.es%22%2C%20%22host%22%3A%20%22f-l3103-pc00%22%0A%20%20%20%20%20%20%7D%2C%0A%20%20%20%20%20%20%7B%20%0A%20%20%20%20%20%20%20%20%22ip%22%3A%20%2210.111.80.34%22%2C%0A%20%20%20%20%20%20%20%20%22fqdn%22%3A%20%22f-l3103-pc01.aulas.eif.urjc.es%22%2C%0A%20%20%20%20%20%20%20%20%22host%22%3A%20%22f-l3103-pc01%22%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%5D%0A%20%20%7D%0A%5D%0A%20%20%20%20%22%23%3B%0A%0A%20%20%20%20match%20serde_json%3A%3Afrom_str%3A%3A%3CVec%3CLaboratorio%3E%3E%28%26cadena_json%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28laboratorios%29%20%3D%3E%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20for%20laboratorio%20in%20%26laboratorios%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%7B%3A%3F%7D%22%2C%20laboratorio%29%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20Err%28error%29%20%3D%3E%20println%21%28%22Error%20al%20deserializar%3A%20%7B%7D%22%2C%20error%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+
+:::
 
 ### Resumen
 
