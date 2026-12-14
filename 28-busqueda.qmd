@@ -609,10 +609,19 @@ otras aplicaciones. Algunos ejemplos son:
   seguimiento (*tracker*).
 
 - [IPFS](https://ipfs.tech/) (*InterPlanetary File System*): es
-  un sistema de almacenamiento y distribución de contenidos en el
-  que cada contenido se identifica mediante un identificador
-  basado en su hash. Utiliza una DHT basada en Kademlia para
-  localizar los ordenadores que proporcionan esos contenidos.
+  un sistema distribuido de almacenamiento y distribución de
+  contenidos, que utiliza una DHT basada en Kademlia, similar a
+  la de eMule.
+
+  Más que una aplicación de intercambio de ficheros dirigida a
+  usuarios finales, IPFS constituye una infraestructura P2P que
+  otras aplicaciones pueden utilizar para almacenar, localizar y
+  distribuir datos. Por ejemplo, puede emplearse para distribuir
+  documentos, conjuntos de datos científicos, recursos de
+  aplicaciones web o contenidos multimedia. Su objetivo es
+  proporcionar un sistema de direccionamiento por contenido, en
+  lugar del direccionamiento por ubicación utilizado
+  habitualmente en Internet (direcciones IP y URL).
 
 - *Descubrimiento de servicios y ordenadores:* bibliotecas como
   [libp2p](https://libp2p.io) utilizan DHT para localizar otros
