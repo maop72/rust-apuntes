@@ -140,7 +140,7 @@ podemos hacer que implementen `Debug` utilizando el atributo
 implementación de `Debug` para ese tipo. Lo veremos en la
 @sec-struct-completo.
 
-### La macro `format!`
+### La macro `format!` {#sec-macro-format}
 
 La macro `format!` funciona como `print!`, pero en lugar de
 escribir en la salida estándar, devuelve un `String` con el texto

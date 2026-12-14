@@ -139,12 +139,12 @@ lugar a un árbol equilibrado. En la práctica, no tiene por qué
 suceder así.
 
 - Si el árbol está razonablemente equilibrado, la búsqueda tiene
-  un coste $O(\log n)$, por lo que puede ser mucho más rápida
-  que en un vector sin ordenar, $O(n)$.
+  un coste $`O(\log n)`$, por lo que puede ser mucho más rápida
+  que en un vector sin ordenar, $`O(n)`$.
 
 - Si las claves se insertan en un orden desfavorable, el árbol
   puede degenerar y comportarse como una lista. En ese caso, la
-  búsqueda tiene un coste $O(n)$.
+  búsqueda tiene un coste $`O(n)`$.
 
 - Si es importante mantener búsquedas eficientes, se pueden
   utilizar árboles autoequilibrados, que reorganizan el árbol
@@ -194,12 +194,12 @@ valores posibles, hasta encontrar el número o detectar respuestas
 inconsistentes.
 
 En el peor caso necesita 7 preguntas, pues
-$\lceil \log_2(100) \rceil = 7$. La función
-$\lceil x \rceil$, denominada *techo* (*ceil*), redondea un
+$`\lceil \log_2(100) \rceil = 7`$. La función
+$`\lceil x \rceil`$, denominada *techo* (*ceil*), redondea un
 número al entero superior o lo deja igual si ya es entero.
 
 O dicho de otro modo: en el peor caso necesita 7 preguntas, pues
-$2^6 = 64 < 100 < 128 = 2^7$
+$`2^6 = 64 < 100 < 128 = 2^7`$
 
 ``` rust
 {{< include c28/binaria/src/main.rs >}}
@@ -229,14 +229,14 @@ entre 1 y 3.
 ### Complejidad
 
 En la búsqueda lineal, en el peor caso tenemos que examinar todos
-los elementos, la complejidad es $O(n)$. Si el vector contiene
-$n$ elementos, el número de comparaciones crece
-proporcionalmente a $n$.
+los elementos, la complejidad es $`O(n)`$. Si el vector contiene
+$`n`$ elementos, el número de comparaciones crece
+proporcionalmente a $`n`$.
 
 En la búsqueda binaria, cada comparación reduce aproximadamente a
 la mitad el número de elementos que quedan por examinar. Por
 tanto, el número de comparaciones crece mucho más lentamente: es
-proporcional a $\log_2 n$.
+proporcional a $`\log_2 n`$.
 
 Por ejemplo, para buscar en un millón de elementos, la búsqueda
 lineal puede necesitar un millón de comparaciones, mientras que
@@ -279,6 +279,7 @@ Sus principales características son:
 
 Este tipo de estructuras se utiliza en diferentes sistemas
 distribuidos y redes P2P (*peer-to-peer*).
+
 ## Tablas hash
 
 Si implementamos una tabla de símbolos mediante un vector,
@@ -442,21 +443,18 @@ sobre él a la tabla hash distribuida (DHT). Esta información
 permite localizar otros ordenadores de la red que también
 disponen del fichero y pueden ofrecerlo a otros usuarios.
 
-
 Para identificar los ficheros, eMule utiliza una función hash que
 calcula un identificador a partir del contenido del fichero, no
-de su nombre.
+de su nombre. Se denomina *File Id*, es un hash MD4 de 128 bits,
+normalmente representado como 32 dígitos hexadecimales.
 
 Esto tiene varias ventajas:
 
 - Diferentes usuarios pueden compartir el mismo fichero
   utilizando nombres distintos, sin que ello afecte a su
-  identificación.
+  identificación. El identificador será el mismo.
 - Dos ficheros diferentes pueden tener el mismo nombre sin que
   esto provoque ninguna confusión.
-- Si dos usuarios tienen exactamente el mismo contenido,
-  obtendrán el mismo identificador, aunque los nombres de los
-  ficheros sean diferentes.
 
 En definitiva, el identificador hash, y no el nombre del fichero,
 es lo que permite reconocerlo dentro de la red.
@@ -486,15 +484,15 @@ La información sobre las *fuentes* de un fichero incluye:
 ### Participantes en la red
 
 Cada ordenador participante en la red tiene también un
-identificador único. Tanto los identificadores de los ficheros
-como los de los ordenadores pertenecen al mismo espacio de
-identificadores.
+identificador único, el *Node Id* persistente, asignado de forma
+aleatoria. Tanto los identificadores de los ficheros como los de
+los ordenadores pertenecen al mismo espacio de identificadores:
+128 bits.
 
 La red asigna la responsabilidad de almacenar las fuentes de cada
-fichero a los ordenadores cuyos identificadores están más
-próximos al identificador del fichero. De esta forma, cada
-ordenador mantiene información sobre una parte de los ficheros de
-la red.
+fichero a los ordenadores cuyos *Node Id* están más próximos al
+*File Id*. De esta forma, cada ordenador mantiene información
+sobre una parte de los ficheros de la red.
 
 Estos ordenadores son responsables de mantener actualizada la
 información sobre las fuentes, intentando que sea lo más fiable y
@@ -635,8 +633,6 @@ En definitiva, las tablas hash distribuidas no se limitan al
 intercambio de ficheros. Son una herramienta fundamental para
 construir sistemas descentralizados que necesitan almacenar,
 distribuir y localizar información entre numerosos ordenadores.
-
-
 
 ## Resumen
 
