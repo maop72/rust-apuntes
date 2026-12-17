@@ -139,7 +139,7 @@ La siguiente figura ilustra estos dos algoritmos sobre un
 caso particular de grafo, un arbol binario, donde resulta
 especialmente claro.
 
-![Búsqueda en anchura y en profundida](img/recorrido_arbol_binario)
+![Búsqueda en anchura y en profundida](img/recorrido_arbol_binario.png)
 
 Existen otras variantes que no trataremos aquí, como la búsqueda
 en profundidad limitada, la búsqueda en profundidad iterativa y
