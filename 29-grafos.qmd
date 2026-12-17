@@ -135,18 +135,31 @@ principales son:
 - Búsqueda en anchura (*Breadth-First Search*, BFS).
 - Búsqueda en profundidad (*Depth-First Search*, DFS).
 
+La siguiente figura ilustra estos dos algoritmos sobre un
+caso particular de grafo, un arbol binario, donde resulta
+especialmente claro.
+
+![Búsqueda en anchura y en profundida](img/recorrido_arbol_binario)
+
 Existen otras variantes que no trataremos aquí, como la búsqueda
 en profundidad limitada, la búsqueda en profundidad iterativa y
 la búsqueda bidireccional.
 
+
 ### Búsqueda en anchura
 
-![grafo02 recorrido en anchura](grafos/grafo02_a.png){width=70%}
 
 La búsqueda en anchura (*Breadth-First Search*, BFS) es un
 algoritmo que recorre un grafo visitando primero los nodos más
 próximos al nodo inicial. Para ello, utiliza una cola, en la que
 los nodos se procesan en el mismo orden en que se descubren.
+
+La siguiente imagen representa una búsqueda en anchura
+en un grafo donde este recorrido no resulta tan obvio
+como en el caso del árbol binario.
+
+![Recorrido en anchura](grafos/grafo02_a.png){width=70%}
+
 
 #### Algoritmo
 
@@ -169,6 +182,9 @@ Si el grafo no es conexo, el recorrido iniciado en un único nodo
 no alcanzará necesariamente todos sus nodos. Para recorrerlos
 todos, habría que iniciar nuevas búsquedas desde los nodos que
 aún no se hayan visitado.
+
+Gráficamente, las aristas que no se han visitado para hacer
+el recorrido se representan con una línea discontinua.
 
 #### Los vecinos no están ordenados
 
@@ -246,13 +262,14 @@ recorrer todos sus componentes.
 
 ### Búsqueda en profundidad
 
-![grafo02 recorrido en
-profundidad](grafos/grafo02_p.png){width=70%}
-
 La búsqueda en profundidad (*Depth-First Search*, DFS) explora un
 grafo avanzando por un camino hasta que no puede continuar. En
 ese momento, retrocede hasta encontrar un nodo desde el que pueda
-explorar una conexión todavía no visitada.
+explorar una conexión todavía no visitada. La siguiente figura 
+muestra un ejemplo.
+
+![Recorrido en
+profundidad](grafos/grafo02_p.png){width=70%}
 
 Para evitar visitar varias veces un mismo nodo, el algoritmo
 marca los nodos que ya ha visitado.
@@ -369,8 +386,8 @@ Las principales diferencias son las siguientes:
 | Uso de memoria | Puede necesitar bastante memoria si hay muchos nodos en un mismo nivel. | Puede necesitar menos memoria, aunque depende de la estructura del grafo. |
 | Aplicaciones típicas | Búsqueda de caminos mínimos en grafos no ponderados y exploración por niveles. | Detección de componentes conexos, exploración de laberintos y análisis de ciclos. |
 
-Ambos algoritmos tienen una complejidad temporal de (O(V+E)),
-donde (V) es el número de nodos y (E) el número de aristas,
+Ambos algoritmos tienen una complejidad temporal de $O(V+E)$,
+donde $V$ es el número de nodos y $E$ el número de aristas,
 siempre que el grafo se represente mediante listas de adyacencia
 y cada nodo y arista se procese un número constante de veces.
 
@@ -477,7 +494,7 @@ Un árbol de expansión tiene las siguientes propiedades:
 - Contiene todos los nodos del grafo original.
 - Es conexo: existe un camino entre cualquier par de nodos.
 - No contiene ciclos.
-- Si tiene (V) nodos, tiene exactamente (V-1) aristas.
+- Si tiene $V$ nodos, tiene exactamente $V-1$ aristas.
 
 Un mismo grafo puede tener varios árboles de expansión
 diferentes. Para obtener uno, podemos aprovechar los recorridos
@@ -655,7 +672,7 @@ El proceso se repite hasta que no quedan nodos alcanzables
 pendientes de procesar.
 
 En esta implementación, el algoritmo tiene una complejidad
-temporal de (O(V^2+E)), donde (V) es el número de nodos y (E) el
+temporal de $O(V^2+E)$, donde $V$ es el número de nodos y $E$ el
 número de aristas. La búsqueda del siguiente nodo requiere
 recorrer todos los nodos en cada iteración. Más adelante se
 podría mejorar esta implementación utilizando una cola de
@@ -691,8 +708,8 @@ una estrategia determinada:
 
 A partir de un recorrido podemos obtener un árbol de expansión,
 formado por todos los nodos alcanzados y las aristas utilizadas
-para descubrirlos por primera vez. En un grafo conexo con (V)
-nodos, un árbol de expansión contiene exactamente (V-1) aristas.
+para descubrirlos por primera vez. En un grafo conexo con $V$
+nodos, un árbol de expansión contiene exactamente $V-1$ aristas.
 
 Otro problema habitual es encontrar caminos mínimos, es decir,
 caminos cuyo coste total sea el menor posible. En grafos
