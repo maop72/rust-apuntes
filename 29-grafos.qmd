@@ -611,6 +611,10 @@ dos nodos de un grafo ponderado con pesos no negativos.
   corto pasando por el nodo seleccionado. Una vez procesado el
   nodo de menor distancia, su distancia mínima queda establecida
   y ya no es necesario volver a procesarlo.
+ 
+  Ahora, de nuevo se elige el nodo no procesado con menor distancia
+  conocida. Pero no entre los hijos del que acabamos de procesar,
+  sino entre todo el grafo.
 
 - El proceso continúa hasta que se hayan procesado todos los
   nodos alcanzables desde el nodo inicial o hasta que se haya
